@@ -43,6 +43,13 @@ Todas usan la contraseña `password`. En la pantalla de acceso puedes tocar una 
 | Supervisión | supervisor@demo.local | Atiende solo las excepciones |
 | Administración | admin@demo.local | Registra estudiantes, ve el porcentaje de decisiones automáticas y puede liberar manualmente un caso especial |
 
+## Altas y cuentas
+
+- **Registro propio:** en la pantalla de acceso, "Crea tu cuenta". El estudiante captura sus datos y créditos; el sistema le abre su expediente, le asigna programa (o lo deja en espera si tiene menos de 70%) y avisa al personal.
+- **Administración → Estudiantes:** registra estudiantes con contraseña temporal.
+- **Administración → Usuarios:** da de alta cuentas de Supervisión y Administración, desactiva o activa cuentas y restablece contraseñas.
+- **Mi cuenta:** cualquier usuario cambia su propia contraseña.
+
 ## Automatización del proceso
 
 Un motor de reglas (`runEngine` en `assets/app.js`) corre al abrir la página y después de cada acción. Sin intervención humana:

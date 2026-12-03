@@ -48,6 +48,7 @@ const TONE = {
 };
 const ROLE_LABEL = { admin:'Administración', student:'Estudiante', supervisor:'Supervisión' };
 const EDITABLE_DOC = ['recibido','observado','rechazado'];
+const CAREERS = ['Ingeniería en Sistemas Computacionales','Ingeniería Industrial','Ingeniería en Gestión Empresarial','Ingeniería Electromecánica','Ingeniería Civil'];
 const STAGE_LABEL = { inicio:'Inicio', desarrollo:'Desarrollo', cierre:'Cierre', liberado:'Liberado' };
 
 /* ---------- Utilidades ---------- */
@@ -559,7 +560,7 @@ function evaluateReport({hours, activities, docResult, attempts}){
 }
 
 /* ---------- Sesión ---------- */
-function me(){ const id = Number(sessionStorage.getItem(SESSION_KEY)); return id ? userById(id) : null; }
+function me(){ const id = Number(sessionStorage.getItem(SESSION_KEY)); const u = id ? userById(id) : null; return u && u.active ? u : null; }
 function can(...roles){ const u = me(); return !!u && roles.includes(u.role); }
 
 /* ---------- Avisos emergentes ---------- */
@@ -580,8 +581,10 @@ const ROUTES = {
   excepciones:{ label:'Excepciones', roles:['admin','supervisor'], render:pageExceptions, count:exceptionCount },
   expedientes:{ label:'Expedientes', roles:['admin','supervisor'], render:pageFiles },
   estudiantes:{ label:'Estudiantes', roles:['admin'], render:pageStudents },
+  usuarios:{ label:'Usuarios', roles:['admin'], render:pageUsers },
   avisos:{ label:'Avisos', roles:['admin','student','supervisor'], render:pageNotices, count:unread },
-  bitacora:{ label:'Bitácora', roles:['admin','student','supervisor'], render:pageLog }
+  bitacora:{ label:'Bitácora', roles:['admin','student','supervisor'], render:pageLog },
+  cuenta:{ label:'Mi cuenta', roles:['admin','student','supervisor'], render:pageAccount }
 };
 const routeName = () => (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'inicio';
 const go = r => { if(location.hash === '#/' + r) render(); else location.hash = '#/' + r; };
@@ -590,7 +593,7 @@ let ui = { docFilter:'excepciones' };
 function render(){
   const u = me();
   const app = $('#app');
-  if(!u){ app.innerHTML = pageLogin(); $('#email')?.focus(); return; }
+  if(!u){ app.innerHTML = ui.signup ? pageSignup() : pageLogin(); (ui.signup ? $('#su-name') : $('#email'))?.focus(); return; }
   let r = routeName();
   if(r === 'login' || !ROUTES[r] || !ROUTES[r].roles.includes(u.role)) r = 'inicio';
   const route = ROUTES[r];
@@ -621,6 +624,38 @@ function render(){
 }
 
 /* ---------- Página: acceso ---------- */
+function pageSignup(){
+  return `
+  <div class="login">
+    <section class="login-hero">
+      <div class="brand"><span class="seal" aria-hidden="true">NT</span><div><div class="brand-name">NexoTec</div><div class="brand-sub">Servicio social, TecNM Campus Matehuala</div></div></div>
+      <div>
+        <h1>Abre tu expediente en línea.</h1>
+        <p class="lead">Crea tu cuenta y el sistema revisa tus créditos, te asigna un programa según tu carrera y te dice qué documentos entregar.</p>
+      </div>
+      <div></div>
+    </section>
+    <section class="login-panel">
+      <div class="login-card">
+        <h2>Crear cuenta</h2>
+        <p>Para estudiantes que van a iniciar su servicio social.</p>
+        <form class="form" data-action="signup">
+          <label class="field">Nombre completo<input id="su-name" name="name" required minlength="5" autocomplete="name"></label>
+          <label class="field">Correo electrónico<input type="email" name="email" required autocomplete="email" placeholder="tu correo institucional o personal"></label>
+          <label class="field">Número de control<input name="control" required pattern="[0-9A-Za-z]{6,12}" title="Entre 6 y 12 letras o números"></label>
+          <label class="field">Carrera<select name="career">${CAREERS.map(c => `<option>${c}</option>`).join('')}</select></label>
+          <label class="field">Semestre<input type="number" name="semester" min="1" max="15" value="7" required></label>
+          <label class="field">Porcentaje de créditos aprobados <span class="hint">Lo encuentras en tu kárdex del SII. Necesitas ${MIN_CREDITS}% o más.</span><input type="number" name="credits" min="0" max="100" step="0.01" required></label>
+          <label class="field">Contraseña <span class="hint">Mínimo 6 caracteres.</span><input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+          <label class="field">Confirma tu contraseña<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
+          <button class="btn primary full">Crear cuenta y abrir expediente</button>
+        </form>
+        <p class="signup-link">¿Ya tienes cuenta? <button type="button" class="linklike" data-click="signupMode" data-on="">Inicia sesión</button></p>
+      </div>
+    </section>
+  </div>`;
+}
+
 function pageLogin(){
   const demo = [
     ['alumno@demo.local','Estudiante en desarrollo','Ana Lucía: 120 horas y un documento observado'],
@@ -654,6 +689,7 @@ function pageLogin(){
           <label class="field">Contraseña<input id="password" type="password" name="password" autocomplete="current-password" required></label>
           <button class="btn primary full">Entrar al portal</button>
         </form>
+        <p class="signup-link">¿Eres estudiante y no tienes cuenta? <button type="button" class="linklike" data-click="signupMode" data-on="1">Crea tu cuenta</button></p>
         <div class="demo">
           <h3>Cuentas de demostración</h3>
           <p>Toca una para llenar el formulario. La contraseña de todas es <b>password</b>.</p>
@@ -966,10 +1002,54 @@ function pageStudents(){
       <label class="field">Correo electrónico<input type="email" name="email" required></label>
       <label class="field">Contraseña temporal<input name="password" value="cambiar123" required minlength="6"></label>
       <label class="field">Número de control<input name="control" required pattern="[0-9A-Za-z]{6,12}" title="Entre 6 y 12 letras o números"></label>
-      <label class="field">Carrera<select name="career">${['Ingeniería en Sistemas Computacionales','Ingeniería Industrial','Ingeniería en Gestión Empresarial','Ingeniería Electromecánica','Ingeniería Civil'].map(c => `<option>${c}</option>`).join('')}</select></label>
+      <label class="field">Carrera<select name="career">${CAREERS.map(c => `<option>${c}</option>`).join('')}</select></label>
       <label class="field">Semestre<input type="number" name="semester" min="1" max="15" value="7" required></label>
       <label class="field">Porcentaje de créditos<input type="number" name="credits" min="0" max="100" step="0.01" value="70" required></label>
       <div class="form-end"><button class="btn primary">Registrar y abrir expediente</button></div>
+    </form>
+  </div>`;
+}
+
+/* ---------- Página: usuarios (admin) ---------- */
+function pageUsers(u){
+  const rows = db.users.slice().sort((a,b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role.localeCompare(b.role)));
+  return `
+  <div class="page-head"><div><h1>Usuarios</h1><p>Cuentas del personal y de estudiantes. Aquí das de alta a supervisión y administración, desactivas cuentas y restableces contraseñas.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>${rows.map(x => `<tr>
+      <td><b>${esc(x.name)}</b></td><td>${esc(x.email)}</td><td>${ROLE_LABEL[x.role]}</td>
+      <td>${x.active ? '<span class="stamp ok">Activa</span>' : '<span class="stamp bad">Desactivada</span>'}</td>
+      <td><div class="inline" style="min-width:260px">
+        ${x.id === u.id ? '<small>Tu cuenta</small>' : `<button class="btn small" data-click="toggleUser" data-id="${x.id}">${x.active ? 'Desactivar' : 'Activar'}</button>`}
+        <form class="inline" data-action="resetPassword" data-id="${x.id}"><input name="password" required minlength="6" placeholder="Nueva contraseña" aria-label="Nueva contraseña de ${esc(x.name)}" style="max-width:150px"><button class="btn small">Cambiar</button></form>
+      </div></td></tr>`).join('')}</tbody>
+  </table></div>
+
+  <div class="section">
+    <div class="section-head"><h2>Dar de alta personal</h2><p>Para estudiantes usa la pestaña Estudiantes, o que ellos creen su cuenta desde la pantalla de acceso.</p></div>
+    <form class="form cols" data-action="createStaff">
+      <label class="field">Nombre completo<input name="name" required minlength="5"></label>
+      <label class="field">Correo electrónico<input type="email" name="email" required></label>
+      <label class="field">Rol<select name="role"><option value="supervisor">Supervisión</option><option value="admin">Administración</option></select></label>
+      <label class="field">Contraseña temporal<input name="password" value="cambiar123" required minlength="6"></label>
+      <div class="form-end"><button class="btn primary">Dar de alta</button></div>
+    </form>
+  </div>`;
+}
+
+/* ---------- Página: mi cuenta ---------- */
+function pageAccount(u){
+  const st = u.role === 'student' ? studentOfUser(u.id) : null;
+  return `
+  <div class="page-head"><div><h1>Mi cuenta</h1><p>${esc(u.name)}, ${esc(u.email)}. ${ROLE_LABEL[u.role]}${st ? `, control ${esc(st.control)}` : ''}.</p></div></div>
+  <div class="section" style="max-width:560px">
+    <div class="section-head"><h2>Cambiar contraseña</h2></div>
+    <form class="form" data-action="changeOwnPassword">
+      <label class="field">Contraseña actual<input type="password" name="current" required autocomplete="current-password"></label>
+      <label class="field">Nueva contraseña <span class="hint">Mínimo 6 caracteres.</span><input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+      <label class="field">Confirma la nueva contraseña<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
+      <div class="form-end"><button class="btn primary">Guardar contraseña</button></div>
     </form>
   </div>`;
 }
@@ -1007,6 +1087,34 @@ function pageLog(u){
 }
 
 /* ---------- Acciones de formularios ---------- */
+/* Alta de estudiante (la usa Administración y el registro propio). Abre su expediente y deja que el motor haga el resto. */
+async function registerStudent(fd, self){
+  const email = String(fd.get('email')||'').trim().toLowerCase();
+  const control = String(fd.get('control')||'').trim().toUpperCase();
+  const name = String(fd.get('name')||'').trim().replace(/\s+/g, ' ');
+  const credits = parseFloat(fd.get('credits')); const semester = parseInt(fd.get('semester'), 10);
+  const career = CAREERS.includes(String(fd.get('career'))) ? String(fd.get('career')) : CAREERS[0];
+  if(name.length < 5){ toast('Escribe el nombre completo.', 'error'); return null; }
+  if(!(credits >= 0 && credits <= 100)){ toast('El porcentaje de créditos debe estar entre 0 y 100.', 'error'); return null; }
+  if(db.users.some(u => u.email.toLowerCase() === email)){ toast(self ? 'Ya existe una cuenta con ese correo. Inicia sesión.' : 'Ya existe una cuenta con ese correo.', 'error'); return null; }
+  if(db.students.some(s => String(s.control).toUpperCase() === control)){ toast(self ? 'Ese número de control ya tiene cuenta. Si no la creaste tú, acude a la oficina de Servicio Social.' : 'Ese número de control ya está registrado.', 'error'); return null; }
+  const uid = nextId('users');
+  db.users.push({id:uid, name, email, pass:await hashPw(String(fd.get('password'))), role:'student', active:true});
+  const sid = nextId('students');
+  db.students.push({id:sid, userId:uid, control, career, semester, credits, created:nowISO(), selfRegistered:!!self});
+  const eid = nextId('expedientes');
+  db.expedientes.push({id:eid, studentId:sid, programId:null, status:'pre_registro', start:null, end:null, induction:false, inductionDate:null, planDue:null, hours:0, notes:'', releaseFolio:null, releasedAt:null, updated:nowISO()});
+  if(self){
+    db.events.push({id:nextId('events'), expId:eid, userId:uid, type:'alta_estudiante', desc:`${name} (${control}) creó su cuenta y abrió su expediente`, created:nowISO(), auto:false});
+    notify(staffIds(), `alta-${uid}`, `${name} (${control}, ${career}) creó su cuenta. Créditos declarados: ${credits}%.`, 'estudiantes');
+  } else logEvent('alta_estudiante', `Se registró a ${name} (${control})`, eid);
+  runEngine(true);
+  const exp = byId('expedientes', eid);
+  notify(uid, `bienvenida-${uid}`, 'Tu expediente está abierto. Registra tu inducción y entrega tu solicitud, carta compromiso y carta de aceptación.', 'mi-servicio');
+  save();
+  return {uid, email, exp, prog:byId('programs', exp.programId)};
+}
+
 function myExp(){ const st = studentOfUser(me().id); return st && expOfStudent(st.id); }
 let folioSeq = () => `SS-${SITE_YEAR}-${String(db.documents.length + 1).padStart(3,'0')}`;
 
@@ -1035,8 +1143,9 @@ function announceDoc(d, exp){
 const actions = {
   async login(fd){
     const email = String(fd.get('email')||'').trim().toLowerCase();
-    const u = db.users.find(x => x.email.toLowerCase() === email && x.active);
-    if(!u || u.pass !== await hashPw(String(fd.get('password')||''))){ toast('El correo o la contraseña no coinciden. Revisa e intenta de nuevo.', 'error'); return; }
+    const u = db.users.find(x => x.email.toLowerCase() === email);
+    if(u && !u.active && u.pass === await hashPw(String(fd.get('password')||''))){ toast('Tu cuenta está desactivada. Comunícate con la oficina de Servicio Social.', 'error'); return; }
+    if(!u || !u.active || u.pass !== await hashPw(String(fd.get('password')||''))){ toast('El correo o la contraseña no coinciden. Revisa e intenta de nuevo.', 'error'); return; }
     sessionStorage.setItem(SESSION_KEY, u.id);
     runEngine();
     const n = db.notifications.filter(x => x.userId === u.id && !x.read).length;
@@ -1046,22 +1155,44 @@ const actions = {
 
   async createStudent(fd){
     if(!can('admin')) return;
-    const email = String(fd.get('email')).trim().toLowerCase();
-    const control = String(fd.get('control')).trim();
-    if(db.users.some(u => u.email.toLowerCase() === email)){ toast('Ya existe una cuenta con ese correo.', 'error'); return; }
-    if(db.students.some(s => s.control === control)){ toast('Ese número de control ya está registrado.', 'error'); return; }
-    const uid = nextId('users'); const name = String(fd.get('name')).trim();
-    db.users.push({id:uid, name, email, pass:await hashPw(String(fd.get('password'))), role:'student', active:true});
-    const sid = nextId('students');
-    db.students.push({id:sid, userId:uid, control, career:String(fd.get('career')), semester:parseInt(fd.get('semester'),10), credits:parseFloat(fd.get('credits')), created:nowISO()});
-    const eid = nextId('expedientes');
-    db.expedientes.push({id:eid, studentId:sid, programId:null, status:'pre_registro', start:null, end:null, induction:false, inductionDate:null, planDue:null, hours:0, notes:'', releaseFolio:null, releasedAt:null, updated:nowISO()});
-    logEvent('alta_estudiante', `Se registró a ${name} (${control})`, eid);
-    runEngine(true);
-    const e = byId('expedientes', eid); const p = byId('programs', e.programId);
-    save();
-    toast(e.status === 'observado' ? `Registrado, pero el expediente quedó en espera: tiene menos de ${MIN_CREDITS}% de créditos.` : `Registrado y asignado a ${p ? p.name : 'un programa'}. Puede entrar con ${email}.`, e.status === 'observado' ? 'warn' : 'success');
+    const r = await registerStudent(fd, false); if(!r) return;
+    toast(r.exp.status === 'observado' ? `Registrado, pero el expediente quedó en espera: tiene menos de ${MIN_CREDITS}% de créditos.` : `Registrado y asignado a ${r.prog ? r.prog.name : 'un programa'}. Puede entrar con ${r.email}.`, r.exp.status === 'observado' ? 'warn' : 'success');
     render();
+  },
+
+  async signup(fd){
+    if(String(fd.get('password')) !== String(fd.get('password2'))){ toast('Las contraseñas no coinciden.', 'error'); return; }
+    const r = await registerStudent(fd, true); if(!r) return;
+    sessionStorage.setItem(SESSION_KEY, r.uid); ui.signup = false;
+    toast(r.exp.status === 'observado' ? `Cuenta creada. Tu expediente quedó en espera: necesitas al menos ${MIN_CREDITS}% de créditos.` : `¡Bienvenida/o! Se te asignó el programa "${r.prog ? r.prog.name : ''}". Revisa lo que sigue.`, r.exp.status === 'observado' ? 'warn' : 'success');
+    go('inicio');
+  },
+
+  async createStaff(fd){
+    if(!can('admin')) return;
+    const email = String(fd.get('email')).trim().toLowerCase(); const name = String(fd.get('name')).trim();
+    const role = fd.get('role') === 'admin' ? 'admin' : 'supervisor';
+    if(db.users.some(u => u.email.toLowerCase() === email)){ toast('Ya existe una cuenta con ese correo.', 'error'); return; }
+    db.users.push({id:nextId('users'), name, email, pass:await hashPw(String(fd.get('password'))), role, active:true});
+    logEvent('alta_usuario', `Se dio de alta a ${name} (${ROLE_LABEL[role]})`);
+    save(); toast(`${name} ya puede entrar con ${email}.`); render();
+  },
+
+  async resetPassword(fd, form){
+    if(!can('admin')) return;
+    const x = userById(form.dataset.id); if(!x) return;
+    x.pass = await hashPw(String(fd.get('password')));
+    logEvent('cambio_contrasena', `Se restableció la contraseña de ${x.name}`);
+    save(); toast(`Contraseña de ${x.name} actualizada.`); render();
+  },
+
+  async changeOwnPassword(fd){
+    const u = me(); if(!u) return;
+    if(u.pass !== await hashPw(String(fd.get('current')))){ toast('Tu contraseña actual no es correcta.', 'error'); return; }
+    if(String(fd.get('password')) !== String(fd.get('password2'))){ toast('Las contraseñas nuevas no coinciden.', 'error'); return; }
+    u.pass = await hashPw(String(fd.get('password')));
+    logEvent('cambio_contrasena', `${u.name} cambió su contraseña`);
+    save(); toast('Contraseña actualizada.'); render();
   },
 
   async uploadDoc(fd, form){
@@ -1228,6 +1359,12 @@ const clicks = {
   logout(){ sessionStorage.removeItem(SESSION_KEY); location.hash = '#/login'; render(); },
   fill(btn){ $('#email').value = btn.dataset.email; $('#password').value = 'password'; $('#password').focus(); },
   filter(btn){ ui.docFilter = btn.dataset.f; render(); },
+  signupMode(btn){ ui.signup = !!btn.dataset.on; render(); },
+  toggleUser(btn){
+    const x = userById(btn.dataset.id); if(!x || !can('admin') || x.id === me().id) return;
+    x.active = !x.active; logEvent('estado_usuario', `Cuenta de ${x.name} ${x.active ? 'activada' : 'desactivada'}`);
+    save(); toast(`Cuenta de ${x.name} ${x.active ? 'activada' : 'desactivada'}.`); render();
+  },
   induction(){
     const exp = myExp(); if(!exp || exp.induction) return;
     exp.induction = true; exp.inductionDate = today(); exp.updated = nowISO();
@@ -1287,7 +1424,7 @@ document.addEventListener('submit', async ev => {
   catch(e){ console.error(e); toast(CLOUD ? 'No se pudo conectar con la base de datos. Revisa tu conexión e intenta de nuevo.' : 'Algo falló al guardar. Recarga la página e intenta de nuevo.', 'error'); }
   finally{ busy--; if(btn && document.body.contains(btn)){ btn.disabled = false; btn.textContent = btn.dataset.label; } }
 });
-const SYNC_CLICKS = ['induction','drop','reactivate','forceRelease','download','constancia'];
+const SYNC_CLICKS = ['toggleUser','induction','drop','reactivate','forceRelease','download','constancia'];
 document.addEventListener('click', async ev => {
   const el = ev.target.closest('[data-click]'); if(!el) return;
   ev.preventDefault();
