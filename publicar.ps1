@@ -29,6 +29,11 @@ if (-not $Mensaje) { $Mensaje = "Actualización del " + (Get-Date -Format "dd/MM
 # Marca de versión para saber cuándo GitHub Pages ya publicó este cambio
 $version = Get-Date -Format "yyyyMMddHHmmss"
 Set-Content -Path "version.txt" -Value $version -Encoding ascii
+# La misma marca en index.html obliga a los navegadores a descargar los archivos nuevos
+$html = Get-Content -Path "index.html" -Raw -Encoding UTF8
+$html = $html -replace '<meta name="build" content="[^"]*">', "<meta name=`"build`" content=`"$version`">"
+$html = $html -replace '(assets/[a-z]+\.(js|css))(\?v=[0-9]+)?"', "`$1?v=$version`""
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot "index.html"), $html, (New-Object System.Text.UTF8Encoding($false)))
 
 Paso "Guardando cambios (commit)"
 git add -A

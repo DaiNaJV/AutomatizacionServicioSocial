@@ -1445,6 +1445,23 @@ function startupError(e){
     <p>Revisa tu conexión a internet. Si el problema sigue, verifica la configuración de <code>assets/config.js</code> y que hayas ejecutado <code>supabase/setup.sql</code>.</p>
     <p class="fine">${esc(e && e.message || e)}</p><button class="btn primary" onclick="location.reload()">Reintentar</button></div>`;
 }
+/* Si se publicó una versión nueva en GitHub Pages, la página se actualiza sola (evita usar una copia vieja guardada en caché) */
+const BUILD = (document.querySelector('meta[name=build]') || {}).content || '';
+async function checkUpdate(){
+  if(!BUILD || location.protocol === 'file:' || busy || userIsEditing()) return;
+  try{
+    const r = await fetch('version.txt?nocache=' + Date.now(), {cache:'no-store'}); if(!r.ok) return;
+    const v = (await r.text()).trim();
+    if(v && v !== BUILD && sessionStorage.getItem('nexotec_reload') !== v){
+      sessionStorage.setItem('nexotec_reload', v);
+      await pushing;
+      location.replace(location.pathname + '?v=' + v + location.hash);
+    }
+  }catch(e){}
+}
+checkUpdate(); setInterval(checkUpdate, 60000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkUpdate(); });
+
 loadDb().then(() => {
   runEngine(); render();
   if(CLOUD){
