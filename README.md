@@ -41,6 +41,7 @@ Un motor de reglas (`runEngine` en `assets/app.js`) corre al abrir la página y 
 - **Revisa cada documento al entregarlo:** formato y tamaño, que el contenido sea realmente PDF/JPG/PNG (no solo la extensión), duplicados comparando la huella SHA-256 del archivo, que corresponda a la etapa actual y que no esté repetido. Si todo está bien queda **validado** al instante; si no, queda **observado** con el motivo exacto.
 - **Asigna folio y fecha** a cada documento.
 - **Evalúa los reportes bimestrales:** horas dentro del rango, actividades descritas y formato firmado válido. Al evaluarse se suman las horas.
+- **Reportes complementarios:** si con los 3 bimestrales no se juntan las 500 horas, el sistema habilita reportes complementarios hasta completarlas.
 - **Asigna programa** según la carrera y el cupo disponible.
 - **Bloquea** expedientes con menos de 70% de créditos y los desbloquea solo cuando se corrigen.
 - **Calcula fechas:** inicio, plan de trabajo (20 días), vencimiento de cada reporte (cada 2 meses + 5 días) y término estimado (6 meses).

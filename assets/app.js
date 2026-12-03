@@ -193,7 +193,7 @@ async function seed(){
   const uMar = addUser('Mariana Torres Vega', 'mariana@demo.local', 'student');
   const sMar = addStudent(uMar, '21010112', 'Ingeniería en Gestión Empresarial', 9, 91, 300);
   const mStart = addMonths(t, -9);
-  const eMar = addExp({studentId:sMar, programId:3, status:'liberado', start:mStart, end:addMonths(mStart, MIN_MONTHS), induction:true, inductionDate:mStart, planDue:addDays(mStart, PLAN_DAYS), hours:500, releaseFolio:`CL-${SITE_YEAR}-001`, releasedAt:ago(20)});
+  const eMar = addExp({studentId:sMar, programId:2, status:'liberado', start:mStart, end:addMonths(mStart, MIN_MONTHS), induction:true, inductionDate:mStart, planDue:addDays(mStart, PLAN_DAYS), hours:500, releaseFolio:`CL-${SITE_YEAR}-001`, releasedAt:ago(20)});
   ['solicitud','carta_compromiso','carta_aceptacion','plan_trabajo'].forEach((ty,i) => addDoc(eMar, uMar, ty, ty + '_mariana.pdf', 'validado', 270 - i*5));
   addReport(eMar, uMar, 1, 170, 200, mStart); addReport(eMar, uMar, 2, 170, 140, mStart); addReport(eMar, uMar, 3, 160, 80, mStart);
   addDoc(eMar, uMar, 'reporte_final', 'reporte_final_mariana.pdf', 'validado', 25); addDoc(eMar, uMar, 'carta_terminacion', 'carta_terminacion_mariana.pdf', 'validado', 22);
@@ -292,6 +292,15 @@ function requirements(exp){
   const all = [].concat(groups.inicio, groups.desarrollo, groups.cierre);
   return {groups, stage, done:all.filter(r => r.done).length, total:all.length};
 }
+/* Siguiente reporte a entregar: los 3 bimestrales y, si no alcanzan las horas, reportes complementarios */
+function nextReportPeriod(exp){
+  const reps = reportsOfExp(exp.id);
+  for(let n = 1; n < 50; n++){
+    if(!reps.some(r => r.period === n && r.status !== 'observado')) return (n <= 3 || exp.hours < REQUIRED_HOURS) ? n : null;
+  }
+  return null;
+}
+const reportLabel = n => n <= 3 ? `reporte del bimestre ${n}` : `reporte complementario ${n - 3}`;
 const reportDue = (exp, n) => exp.start ? addDays(addMonths(exp.start, 2*n), REPORT_GRACE_DAYS) : null;
 
 /* Asigna programa automáticamente: el de su carrera (si lo hay) con más lugares libres */
@@ -376,11 +385,11 @@ function runEngine(silent){
         if(d < 0) notify(u.id, `plan-late-${exp.id}`, `Tu plan de trabajo venció el ${fmtDate(exp.planDue)}. Entrégalo lo antes posible.`, 'mi-servicio');
         else if(d <= 5) notify(u.id, `plan-soon-${exp.id}`, `Faltan ${plural(d,'día','días')} para entregar tu plan de trabajo.`, 'mi-servicio');
       }
-      const next = [1,2,3].find(n => !reportsOfExp(exp.id).some(r => r.period === n && r.status !== 'observado'));
-      if(next){
+      const next = nextReportPeriod(exp);
+      if(next && req.stage === 'desarrollo'){
         const due = reportDue(exp, next); const d = daysUntil(due);
-        if(d < 0) notify(u.id, `rep-late-${exp.id}-${next}`, `El reporte del bimestre ${next} venció el ${fmtDate(due)}.`, 'mi-servicio');
-        else if(d <= 5) notify(u.id, `rep-soon-${exp.id}-${next}`, `Faltan ${plural(d,'día','días')} para entregar el reporte del bimestre ${next}.`, 'mi-servicio');
+        if(d < 0) notify(u.id, `rep-late-${exp.id}-${next}`, `El ${reportLabel(next)} venció el ${fmtDate(due)}.`, 'mi-servicio');
+        else if(d <= 5) notify(u.id, `rep-soon-${exp.id}-${next}`, `Faltan ${plural(d,'día','días')} para entregar el ${reportLabel(next)}.`, 'mi-servicio');
       }
     }
   });
@@ -578,7 +587,7 @@ function nextSteps(exp){
   if(exp.status === 'baja') return ['Tu expediente está dado de baja. Comunícate con la oficina de Servicio Social.'];
   const out = [];
   docsOfExp(exp.id).filter(d => d.status === 'observado' && !d.exception).forEach(d => out.push(`Corrige <b>${esc(DOC_TYPES[d.type])}</b>: ${esc(d.notes)}`));
-  reportsOfExp(exp.id).filter(r => r.status === 'observado' && !r.exception).forEach(r => out.push(`Corrige el <b>reporte del bimestre ${r.period}</b>: ${esc(r.note)}`));
+  reportsOfExp(exp.id).filter(r => r.status === 'observado' && !r.exception).forEach(r => out.push(`Corrige el <b>${reportLabel(r.period)}</b>: ${esc(r.note)}`));
   const req = requirements(exp);
   if(req.stage !== 'liberado'){
     req.groups[req.stage].filter(r => !r.done).forEach(r => {
@@ -586,6 +595,7 @@ function nextSteps(exp){
       else if(r.k === 'induccion') out.push('Registra tu asistencia a la inducción en "Mi servicio social".');
       else if(r.doc && !docsOfExp(exp.id).some(d => d.type === r.doc && d.status !== 'rechazado')) out.push(`Entrega tu <b>${esc(DOC_TYPES[r.doc])}</b>${r.due?` antes del <b>${fmtDate(r.due)}</b>`:''}.`);
       else if(r.report && !reportsOfExp(exp.id).some(x => x.period === r.report)) out.push(`Envía tu reporte del bimestre ${r.report}${exp.start?`; vence el <b>${fmtDate(reportDue(exp, r.report))}</b>`:''}.`);
+      else if(r.k === 'horas' && [1,2,3].every(n => reportsOfExp(exp.id).some(x => x.period === n))) out.push(`Te faltan <b>${Math.round((REQUIRED_HOURS - exp.hours) * 100) / 100} horas</b>: envía un reporte complementario en "Mi servicio social".`);
       else if(r.k === 'periodo') out.push(`Tu liberación será automática el <b>${r.detail.replace('Se cumple el ','')}</b>.`);
     });
   }
@@ -705,7 +715,7 @@ function pageMyFile(u){
   const req = requirements(exp);
   const allowed = STAGE_DOCS[req.stage];
   const nextDoc = allowed.find(t => t !== 'otro' && !docsOfExp(exp.id).some(d => d.type === t && d.status !== 'rechazado' && d.status !== 'observado')) || allowed[0];
-  const nextRep = [1,2,3].find(n => !reps.some(r => r.period === n && r.status !== 'observado'));
+  const nextRep = nextReportPeriod(exp);
   const redo = nextRep && reps.find(r => r.period === nextRep && r.status === 'observado');
   const waiting = redo && redo.exception;
   const canReport = req.stage === 'desarrollo' && !!exp.start && nextRep && !waiting;
@@ -749,16 +759,16 @@ function pageMyFile(u){
     <div class="section-head"><h2>Reportes bimestrales</h2><p>Cada reporte evaluado suma sus horas a tu total.</p></div>
     ${reps.length ? `<div class="table-wrap" style="margin-bottom:24px"><table>
       <thead><tr><th>Periodo</th><th>Actividades</th><th>Horas</th><th>Estado</th><th>Vencía</th><th>Enviado</th></tr></thead>
-      <tbody>${reps.map(r => `<tr><td><b>Bimestre ${r.period}</b></td><td>${esc(r.activities)}${r.note?`<small>${esc(r.note)}</small>`:''}</td><td>${r.hours}</td><td>${stamp(r.status)}${r.exception?'<span class="flag">Con el personal</span>':''}</td><td>${fmtDate(r.due)}</td><td>${fmtDateTime(r.submitted)}${r.due && r.submitted.slice(0,10) > r.due ? '<small>Con retraso</small>' : ''}</td></tr>`).join('')}</tbody>
+      <tbody>${reps.map(r => `<tr><td><b>${r.period <= 3 ? 'Bimestre ' + r.period : 'Complementario ' + (r.period - 3)}</b></td><td>${esc(r.activities)}${r.note?`<small>${esc(r.note)}</small>`:''}</td><td>${r.hours}</td><td>${stamp(r.status)}${r.exception?'<span class="flag">Con el personal</span>':''}</td><td>${fmtDate(r.due)}</td><td>${fmtDateTime(r.submitted)}${r.due && r.submitted.slice(0,10) > r.due ? '<small>Con retraso</small>' : ''}</td></tr>`).join('')}</tbody>
     </table></div>` : ''}
     ${canReport ? `<form class="form cols" data-action="createReport">
       <input type="hidden" name="period" value="${nextRep}">
-      <div class="field span"><b>${redo ? 'Corregir' : 'Enviar'} reporte del bimestre ${nextRep}</b><span class="hint">Vence el ${fmtDate(reportDue(exp, nextRep))}.</span></div>
+      <div class="field span"><b>${redo ? 'Corregir' : 'Enviar'} ${reportLabel(nextRep)}</b><span class="hint">${nextRep > 3 ? `Te faltan ${Math.round((REQUIRED_HOURS - exp.hours) * 100) / 100} horas para completar ${REQUIRED_HOURS}. ` : ''}Vence el ${fmtDate(reportDue(exp, nextRep))}.</span></div>
       <label class="field">Horas del periodo<input type="number" name="hours" min="1" max="500" step="0.5" required value="${redo?redo.hours:''}"></label>
       <label class="field">Formato firmado <span class="hint">PDF, JPG o PNG.</span><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
       <label class="field span">Actividades realizadas<textarea name="activities" rows="3" required placeholder="Describe lo que hiciste en el periodo, al menos 8 palabras.">${redo?esc(redo.activities):''}</textarea></label>
       <div class="form-end"><button class="btn primary">${redo ? 'Reenviar reporte' : 'Enviar reporte'}</button></div>
-    </form>` : `<div class="empty">${waiting ? `<b>Tu reporte del bimestre ${nextRep} está con el personal.</b>Te avisaremos cuando lo revisen.` : req.stage === 'inicio' ? '<b>Los reportes se habilitan al terminar la etapa de Inicio.</b>' : !nextRep ? '<b>Ya entregaste los tres reportes bimestrales.</b>' : '<b>No hay reportes por enviar en esta etapa.</b>'}</div>`}
+    </form>` : `<div class="empty">${waiting ? `<b>Tu ${reportLabel(nextRep)} está con el personal.</b>Te avisaremos cuando lo revisen.` : req.stage === 'inicio' ? '<b>Los reportes se habilitan al terminar la etapa de Inicio.</b>' : !nextRep ? '<b>Ya entregaste los tres reportes bimestrales.</b>' : '<b>No hay reportes por enviar en esta etapa.</b>'}</div>`}
   </div>`;
 }
 
@@ -976,11 +986,12 @@ const actions = {
     const activities = String(fd.get('activities')||'').trim();
     const file = form.querySelector('input[type=file]').files[0];
     const prev = db.reports.find(r => r.expId === exp.id && r.period === period);
-    if(prev && prev.status !== 'observado'){ toast(`Ya enviaste el reporte del bimestre ${period}.`, 'error'); return; }
+    if(requirements(exp).stage !== 'desarrollo' || period !== nextReportPeriod(exp)){ toast('Ese reporte no está disponible en este momento.', 'error'); render(); return; }
+    if(prev && prev.status !== 'observado'){ toast(`Ya enviaste el ${reportLabel(period)}.`, 'error'); return; }
     const attempts = prev ? (prev.attempts||1) + 1 : 1;
     const prevDoc = prev && byId('documents', prev.docId);
     let doc;
-    try{ doc = await storeDocument({exp, type:'reporte_bimestral', file, period:`Bimestre ${period}`, replacing:prevDoc, attempts}); }
+    try{ doc = await storeDocument({exp, type:'reporte_bimestral', file, period:period <= 3 ? `Bimestre ${period}` : `Complementario ${period - 3}`, replacing:prevDoc, attempts}); }
     catch(e){ toast('El navegador no permitió guardar el archivo.', 'error'); return; }
     const res = evaluateReport({hours, activities, docResult:doc, attempts});
     if(doc.exception && !res.exception){ res.exception = true; }
@@ -992,7 +1003,7 @@ const actions = {
     if(res.status === 'evaluado'){
       exp.hours = Math.round((exp.hours + hours) * 100) / 100;
       logEvent('evaluacion_reporte', `Reporte bimestral ${period} de ${name} evaluado automáticamente (${hours} h)`, exp.id, true);
-      notify(u?.id, `rep-ok-${r.id}-${r.submitted}`, `Tu reporte del bimestre ${period} fue evaluado. Se sumaron ${hours} horas.`, 'mi-servicio');
+      notify(u?.id, `rep-ok-${r.id}-${r.submitted}`, `Tu ${reportLabel(period)} fue evaluado. Se sumaron ${hours} horas.`, 'mi-servicio');
     } else {
       logEvent('evaluacion_reporte', `Reporte bimestral ${period} de ${name} observado automáticamente: ${res.note}`, exp.id, true);
       if(res.exception){ logEvent('excepcion', `Reporte bimestral ${period} de ${name} enviado a revisión del personal`, exp.id, true); notify(staffIds(), `rep-exc-${r.id}-${r.submitted}`, `Reporte ${period} de ${name} necesita revisión: ${res.note}`, 'excepciones'); }
@@ -1023,7 +1034,7 @@ const actions = {
     if(status === 'evaluado' && r.status !== 'evaluado') exp.hours = Math.round((exp.hours + r.hours) * 100) / 100;
     Object.assign(r, {status, note:String(fd.get('notes')||'').trim(), exception:false, auto:false, attempts:0});
     logEvent('evaluacion_reporte', `Reporte bimestral ${r.period} de ${studentNameOfExp(exp)}: ${REPORT_STATUS[status].toLowerCase()} por revisión manual`, exp.id);
-    notify(userOfExp(exp)?.id, `rep-man-${r.id}-${nowISO()}`, `El personal revisó tu reporte del bimestre ${r.period}: ${REPORT_STATUS[status].toLowerCase()}. ${r.note}`, 'mi-servicio');
+    notify(userOfExp(exp)?.id, `rep-man-${r.id}-${nowISO()}`, `El personal revisó tu ${reportLabel(r.period)}: ${REPORT_STATUS[status].toLowerCase()}. ${r.note}`, 'mi-servicio');
     runEngine(true); save(); toast('Decisión registrada.'); render();
   },
 
