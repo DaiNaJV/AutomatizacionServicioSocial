@@ -4,19 +4,28 @@ Prototipo académico para dar seguimiento al Servicio Social del TecNM Campus Ma
 
 > **Importante:** es un prototipo. No es una plataforma oficial del TecNM, no consulta el SII y no emite constancias válidas. Los datos son ficticios.
 
-## Cómo funciona esta versión
+## Base de datos
 
-Esta versión es **100 % estática** (HTML, CSS y JavaScript), así que funciona en **GitHub Pages**, que no ejecuta PHP ni MySQL.
+La página es estática (HTML, CSS y JavaScript), así que se publica en **GitHub Pages**, y guarda la información en **Supabase** (PostgreSQL en la nube):
 
-- Los datos (usuarios, expedientes, documentos, reportes y bitácora) se guardan en el navegador con `localStorage`.
-- Los archivos que se suben (PDF, JPG o PNG de hasta 5 MB) se guardan en el navegador con `IndexedDB`.
-- Cada navegador tiene su propia copia de los datos. Lo que hace un usuario en su computadora no lo ve otra persona en otra computadora. Para una demostración, usa un solo navegador y cambia de cuenta con "Cerrar sesión".
-- El enlace "Restablecer datos de demostración" (pie de página) borra los cambios y vuelve a los datos de ejemplo.
+- Todos los datos (usuarios, expedientes, documentos, reportes, bitácora y avisos) están en la tabla `app_state`, con control de versiones para que dos personas que guardan al mismo tiempo no se borren los cambios.
+- Los archivos que se suben (PDF, JPG o PNG de hasta 5 MB) van al almacenamiento `documentos` de Supabase.
+- **Varias personas pueden usarla al mismo tiempo desde distintos dispositivos**: cada pantalla revisa cambios cada 3 segundos y se actualiza sola (sin borrar lo que alguien está escribiendo). Arriba a la derecha aparece el estado: *En línea*, *Guardando…* o *Sin conexión*.
+- Solo Administración puede usar "Restablecer datos de demostración", porque borra la información de todos.
+
+### Configurar Supabase (una sola vez)
+
+1. Crea un proyecto gratis en https://supabase.com.
+2. En **SQL Editor → New query** pega el contenido de `supabase/setup.sql` y presiona **Run**.
+3. En **Project Settings → API** copia la **Project URL** y la llave pública **anon** o **publishable**.
+4. Pégalas en `assets/config.js` (`supabaseUrl` y `supabaseKey`) y publica.
+
+Si `assets/config.js` está vacío, la página funciona en **modo local**: los datos se quedan en cada navegador (`localStorage` e `IndexedDB`) y solo se comparten entre pestañas del mismo navegador.
 
 ## Publicar en GitHub Pages
 
 1. Crea un repositorio en GitHub (puede ser público; los datos son ficticios).
-2. Sube **el contenido** de esta carpeta a la raíz del repositorio: `index.html`, `assets/`, `.nojekyll`, `README.md` (y `version-php/` si quieres conservarla).
+2. Sube **el contenido** de esta carpeta a la raíz del repositorio: `index.html`, `assets/`, `supabase/`, `.nojekyll`, `README.md` (y `version-php/` si quieres conservarla).
 3. En el repositorio entra a **Settings → Pages**.
 4. En **Source** elige **Deploy from a branch**, rama `main` y carpeta `/ (root)`. Guarda.
 5. Espera uno o dos minutos y abre `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
@@ -61,11 +70,11 @@ El repositorio incluye `publicar.ps1` y una tarea de VS Code:
 
 Para poner un mensaje propio: `.\publicar.ps1 "Cambié los colores"`.
 
-## Limitaciones de la versión estática
+## Limitaciones
 
-- No hay servidor: los permisos se controlan en el navegador, por lo que es una demostración y no un sistema seguro.
+- Los permisos por rol se controlan en la página y la llave pública de Supabase permite leer y escribir la tabla, así que es un prototipo académico y no un sistema seguro para datos reales.
 - No se deben subir documentos reales de estudiantes.
-- Para un sistema real con datos compartidos se necesita un backend (por ejemplo PHP + MySQL en un hosting con PHP, o un servicio como Firebase o Supabase).
+- Para producción haría falta Supabase Auth con reglas por usuario (RLS) o un backend propio.
 
 ## Versión PHP original
 

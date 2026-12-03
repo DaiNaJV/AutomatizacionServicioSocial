@@ -91,8 +91,51 @@ async function hashPw(pw){
   return 'plain:' + pw;
 }
 
-/* ---------- Almacén de archivos (IndexedDB) ---------- */
-const Files = {
+/* ================================================================
+   NUBE (Supabase): base de datos compartida entre todos los dispositivos.
+   Se configura en assets/config.js. Sin configuración, todo queda en este navegador.
+   ================================================================ */
+const CFG = window.NEXOTEC_CONFIG || {};
+const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseKey);
+const BUCKET = CFG.bucket || 'documentos';
+const POLL_MS = 3000;
+const Cloud = {
+  url:String(CFG.supabaseUrl || '').trim().replace(/\/+$/, ''),
+  key:String(CFG.supabaseKey || '').trim(),
+  version:0,
+  status:'ok',
+  headers(extra){ const h = Object.assign({apikey:this.key}, extra || {}); if(/^eyJ/.test(this.key)) h.Authorization = 'Bearer ' + this.key; return h; },
+  async req(path, opts={}){
+    const r = await fetch(this.url + path, Object.assign({}, opts, {headers:this.headers(opts.headers), cache:'no-store'}));
+    if(!r.ok){ const t = await r.text().catch(() => ''); const e = new Error(`Supabase respondió ${r.status}: ${t.slice(0, 300)}`); e.status = r.status; throw e; }
+    return r;
+  },
+  async pull(){ const rows = await (await this.req('/rest/v1/app_state?id=eq.1&select=version,data')).json(); return rows[0] || null; },
+  async head(){ const rows = await (await this.req('/rest/v1/app_state?id=eq.1&select=version')).json(); return rows[0] ? rows[0].version : 0; },
+  async insert(data){
+    const rows = await (await this.req('/rest/v1/app_state', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'resolution=ignore-duplicates,return=representation'}, body:JSON.stringify({id:1, version:1, data})})).json();
+    return rows.length ? 1 : 0;
+  },
+  /* Guarda solo si nadie más guardó antes (control de versiones). Devuelve la nueva versión o 0 si hubo conflicto. */
+  async push(data, expected){
+    const rows = await (await this.req(`/rest/v1/app_state?id=eq.1&version=eq.${expected}`, {method:'PATCH', headers:{'Content-Type':'application/json', Prefer:'return=representation'}, body:JSON.stringify({version:expected + 1, data, updated_at:nowISO()})})).json();
+    return rows.length ? expected + 1 : 0;
+  },
+  obj:key => `/storage/v1/object/${BUCKET}/${encodeURIComponent(key)}`,
+  putFile(key, blob){ return this.req(this.obj(key), {method:'POST', headers:{'Content-Type':blob.type || 'application/octet-stream', 'x-upsert':'true'}, body:blob}); },
+  async getFile(key){ return (await this.req(this.obj(key))).blob(); },
+  delFile(key){ return this.req(this.obj(key), {method:'DELETE'}); },
+  delFiles(keys){ return keys.length ? this.req(`/storage/v1/object/${BUCKET}`, {method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prefixes:keys})}) : Promise.resolve(); }
+};
+function setSync(st){
+  Cloud.status = st;
+  const el = document.getElementById('sync'); if(!el) return;
+  el.className = 'sync ' + st;
+  el.textContent = {ok:'En línea', saving:'Guardando…', off:'Sin conexión'}[st] || st;
+}
+
+/* ---------- Almacén de archivos (nube o IndexedDB) ---------- */
+const LocalFiles = {
   _db:null,
   open(){
     if(this._db) return this._db;
@@ -117,10 +160,67 @@ const Files = {
   del(key){ return this.tx('readwrite', s => s.delete(key)); },
   clear(){ return this.tx('readwrite', s => s.clear()); }
 };
+const Files = CLOUD ? {
+  put:(key, blob) => Cloud.putFile(key, blob),
+  get:key => Cloud.getFile(key),
+  del:key => Cloud.delFile(key),
+  clear:() => Cloud.delFiles((db ? db.documents : []).map(d => d.fileKey).filter(Boolean))
+} : LocalFiles;
 
 /* ---------- Base de datos local ---------- */
 let db = null;
-function save(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let dirty = false, pushing = Promise.resolve(), busy = 0, pendingRender = false;
+function save(){
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){}
+  if(CLOUD){ dirty = true; pushing = pushing.then(flush); }
+}
+/* Sube los cambios a la nube. Si otra persona guardó antes, carga lo más reciente. */
+async function flush(){
+  if(!dirty) return;
+  dirty = false; setSync('saving');
+  try{
+    const v = await Cloud.push(db, Cloud.version);
+    if(v){ Cloud.version = v; setSync('ok'); return; }
+    const row = await Cloud.pull();
+    if(row){ db = row.data; Cloud.version = row.version; try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){} }
+    setSync('ok'); render();
+    toast('Otra persona guardó cambios al mismo tiempo. Se cargó la versión más reciente; si tu último cambio no aparece, repítelo.', 'warn');
+  }catch(e){
+    console.error(e); dirty = true; setSync('off');
+    toast('No se pudo guardar en la nube. Revisa tu conexión; se reintentará en unos segundos.', 'error');
+  }
+}
+/* Trae los cambios de los demás antes de cada acción */
+async function syncPull(){
+  if(!CLOUD) return false;
+  await pushing;
+  if(dirty) await (pushing = pushing.then(flush));
+  const v = await Cloud.head();
+  if(v > Cloud.version){
+    const row = await Cloud.pull();
+    if(row){ db = row.data; Cloud.version = row.version; try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){} return true; }
+  }
+  return false;
+}
+/* Mientras alguien llena un formulario no se redibuja la pantalla (para no borrar lo que escribe) */
+function userIsEditing(){
+  const a = document.activeElement;
+  if(a && a.closest && a.closest('form') && ['INPUT','TEXTAREA','SELECT'].includes(a.tagName) && a.id !== 'email' && a.id !== 'password') return true;
+  return Array.from(document.querySelectorAll('form[data-action] input[type=file]')).some(i => i.files && i.files.length);
+}
+async function poll(){
+  if(busy || document.hidden) return;
+  try{
+    if(dirty){ await (pushing = pushing.then(flush)); return; }
+    const v = await Cloud.head();
+    if(Cloud.status === 'off') setSync('ok');
+    if(v > Cloud.version && !busy){
+      const row = await Cloud.pull();
+      if(row && !busy){ db = row.data; Cloud.version = row.version; try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){} pendingRender = true; }
+    }
+    if(pendingRender && !userIsEditing()){ pendingRender = false; render(); }
+  }catch(e){ setSync('off'); }
+}
 function nextId(table){ db.seq[table] = (db.seq[table]||0) + 1; return db.seq[table]; }
 
 async function seed(){
@@ -215,12 +315,22 @@ async function seed(){
   ev(eMar, uSup, 'revision_documento', 'Revisión manual de un justificante de Mariana Torres Vega', 60, false);
 
   runEngine(true);
-  save();
 }
 
 async function loadDb(){
+  if(CLOUD){
+    const row = await Cloud.pull();
+    if(row && row.data && row.data.version === 2){ db = row.data; Cloud.version = row.version; }
+    else if(!row){
+      await seed();
+      if(await Cloud.insert(db)) Cloud.version = 1;
+      else { const r = await Cloud.pull(); db = r.data; Cloud.version = r.version; }
+    } else { Cloud.version = row.version; await seed(); save(); }
+    try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){}
+    return;
+  }
   try{ db = JSON.parse(localStorage.getItem(DB_KEY)); }catch(e){ db = null; }
-  if(!db || db.version !== 2) await seed();
+  if(!db || db.version !== 2){ await seed(); save(); }
 }
 
 /* ---------- Consultas ---------- */
@@ -496,6 +606,7 @@ function render(){
         <span><span class="brand-name">NexoTec</span><span class="brand-sub" style="display:block">Servicio social, TecNM Campus Matehuala</span></span>
       </a>
       <div class="who">
+        ${CLOUD ? `<span id="sync" class="sync ${Cloud.status}" title="Los datos se comparten en la nube con todos los usuarios">${{ok:'En línea', saving:'Guardando…', off:'Sin conexión'}[Cloud.status]}</span>` : ''}
         <div class="who-text"><b>${esc(u.name)}</b><small>${ROLE_LABEL[u.role]}</small></div>
         <button class="btn small" data-click="logout">Cerrar sesión</button>
       </div>
@@ -504,7 +615,7 @@ function render(){
     <main class="folder-body"><div class="folder-wrap"><div class="sheet">${body}</div></div></main>
     <footer class="foot">
       <span>Prototipo académico ${SITE_YEAR}. Datos ficticios; no está conectado al SII ni emite constancias oficiales.</span>
-      <button data-click="reset">Restablecer datos de demostración</button>
+      ${!CLOUD || u.role === 'admin' ? '<button data-click="reset">Restablecer datos de demostración</button>' : ''}
     </footer>`;
   document.title = `${route.label} | NexoTec Servicio Social`;
 }
@@ -550,7 +661,7 @@ function pageLogin(){
             ${demo.map(([e,r,d]) => `<button type="button" class="demo-btn" data-click="fill" data-email="${e}"><span><b>${r}</b><small>${d}</small></span></button>`).join('')}
           </div>
         </div>
-        <p class="fine">Prototipo académico con datos ficticios. La información se guarda solo en este navegador.</p>
+        <p class="fine">Prototipo académico con datos ficticios. ${CLOUD ? 'Los datos se guardan en la nube y se comparten entre todos los dispositivos.' : 'La información se guarda solo en este navegador.'}</p>
       </div>
     </section>
   </div>`;
@@ -1156,10 +1267,12 @@ const clicks = {
     save(); toast('Liberado manualmente.'); render();
   },
   async reset(){
-    if(!confirm('Se borrarán los cambios y archivos que hiciste en este navegador y volverán los datos de ejemplo. ¿Continuar?')) return;
+    if(CLOUD && !can('admin')) return;
+    if(!confirm(CLOUD ? 'Se borrarán TODOS los cambios y archivos de TODOS los usuarios en la nube y volverán los datos de ejemplo. ¿Continuar?' : 'Se borrarán los cambios y archivos que hiciste en este navegador y volverán los datos de ejemplo. ¿Continuar?')) return;
+    await syncPull();
     await Files.clear().catch(()=>{});
     localStorage.removeItem(DB_KEY); sessionStorage.removeItem(SESSION_KEY);
-    await seed(); location.hash = '#/login'; render(); toast('Datos de demostración restablecidos.');
+    await seed(); save(); await pushing; location.hash = '#/login'; render(); toast('Datos de demostración restablecidos.');
   }
 };
 
@@ -1168,16 +1281,39 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault();
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const btn = form.querySelector('button:not([type=button])'); if(btn){ btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Revisando…'; }
-  try{ await actions[form.dataset.action](new FormData(form), form); }
-  catch(e){ console.error(e); toast('Algo falló al guardar. Recarga la página e intenta de nuevo.', 'error'); }
-  finally{ if(btn && document.body.contains(btn)){ btn.disabled = false; btn.textContent = btn.dataset.label; } }
+  const fd = new FormData(form);
+  busy++;
+  try{ await syncPull(); await actions[form.dataset.action](fd, form); }
+  catch(e){ console.error(e); toast(CLOUD ? 'No se pudo conectar con la base de datos. Revisa tu conexión e intenta de nuevo.' : 'Algo falló al guardar. Recarga la página e intenta de nuevo.', 'error'); }
+  finally{ busy--; if(btn && document.body.contains(btn)){ btn.disabled = false; btn.textContent = btn.dataset.label; } }
 });
-document.addEventListener('click', ev => {
+const SYNC_CLICKS = ['induction','drop','reactivate','forceRelease','download','constancia'];
+document.addEventListener('click', async ev => {
   const el = ev.target.closest('[data-click]'); if(!el) return;
-  ev.preventDefault(); clicks[el.dataset.click](el);
+  ev.preventDefault();
+  const name = el.dataset.click;
+  busy++;
+  try{
+    if(SYNC_CLICKS.includes(name)){ if(await syncPull()){ const id = el.dataset.id; render(); const again = id && document.querySelector(`[data-click="${name}"][data-id="${id}"]`); if(name !== 'download' && name !== 'constancia' && !again){ toast('Otra persona acaba de cambiar este expediente. Revisa la pantalla actualizada.', 'warn'); return; } } }
+    await clicks[name](el);
+  }catch(e){ console.error(e); toast('No se pudo completar la acción. Revisa tu conexión.', 'error'); }
+  finally{ busy--; }
 });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
-window.addEventListener('storage', e => { if(e.key === DB_KEY){ loadDb().then(render); } });
+if(!CLOUD) window.addEventListener('storage', e => { if(e.key === DB_KEY){ loadDb().then(render); } });
 
-loadDb().then(() => { runEngine(); render(); });
+function startupError(e){
+  console.error(e);
+  $('#app').innerHTML = `<div class="boot-error"><h1>No se pudo conectar con la base de datos</h1>
+    <p>Revisa tu conexión a internet. Si el problema sigue, verifica la configuración de <code>assets/config.js</code> y que hayas ejecutado <code>supabase/setup.sql</code>.</p>
+    <p class="fine">${esc(e && e.message || e)}</p><button class="btn primary" onclick="location.reload()">Reintentar</button></div>`;
+}
+loadDb().then(() => {
+  runEngine(); render();
+  if(CLOUD){
+    setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
+    document.addEventListener('focusout', () => setTimeout(() => { if(pendingRender && !userIsEditing() && !busy){ pendingRender = false; render(); } }, 200));
+  }
+}).catch(startupError);
 })();
