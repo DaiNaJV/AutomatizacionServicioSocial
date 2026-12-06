@@ -1,88 +1,96 @@
-# Servicio Social en Línea — NexoTec
+# Servicio Social en Línea · TecNM Campus Matehuala
 
-Prototipo académico para dar seguimiento al Servicio Social del TecNM Campus Matehuala: expedientes, entrega y revisión de documentos, reportes bimestrales y bitácora.
+Prototipo académico de la práctica **"Automatiza tu Tec" (SCC-1007)**. Automatiza el servicio social de principio a fin: de la inscripción a la constancia **sin papeles, sin filas y con la menor intervención humana posible**.
 
-> **Importante:** es un prototipo. No es una plataforma oficial del TecNM, no consulta el SII y no emite constancias válidas. Los datos son ficticios.
+**Página publicada:** https://dainajv.github.io/AutomatizacionServicioSocial/
 
-## Base de datos
+> Es un prototipo: no es una plataforma oficial del TecNM, no consulta el SII y sus documentos no tienen validez oficial. Todos los datos son ficticios.
 
-La página es estática (HTML, CSS y JavaScript), así que se publica en **GitHub Pages**, y guarda la información en **Supabase** (PostgreSQL en la nube):
+## La idea
 
-- Todos los datos (usuarios, expedientes, documentos, reportes, bitácora y avisos) están en la tabla `app_state`, con control de versiones para que dos personas que guardan al mismo tiempo no se borren los cambios.
-- Los archivos que se suben (PDF, JPG o PNG de hasta 5 MB) van al almacenamiento `documentos` de Supabase.
-- **Varias personas pueden usarla al mismo tiempo desde distintos dispositivos**: cada pantalla revisa cambios cada 3 segundos y se actualiza sola (sin borrar lo que alguien está escribiendo). Arriba a la derecha aparece el estado: *En línea*, *Guardando…* o *Sin conexión*.
-- Solo Administración puede usar "Restablecer datos de demostración", porque borra la información de todos.
+En el proceso tradicional la oficina de Servicio Social recibe, revisa, sella y archiva cada documento de cada estudiante. En este sistema:
 
-### Configurar Supabase (una sola vez)
+- **El sistema genera los documentos** (solicitud, carta compromiso, carta de aceptación, plan, reportes, carta de terminación y constancia) con folio y firma electrónica. Nadie imprime ni escanea.
+- **La dependencia** (Ayuntamiento, INEA, DIF…) solo acepta estudiantes, confirma horas y evalúa, cada cosa con un clic.
+- **La oficina solo atiende excepciones**, es decir, los casos que las reglas no pueden decidir solas. El panel muestra qué porcentaje de las decisiones tomó el sistema sin intervención.
 
-1. Crea un proyecto gratis en https://supabase.com.
-2. En **SQL Editor → New query** pega el contenido de `supabase/setup.sql` y presiona **Run**.
-3. En **Project Settings → API** copia la **Project URL** y la llave pública **anon** o **publishable**.
-4. Pégalas en `assets/config.js` (`supabaseUrl` y `supabaseKey`) y publica.
+## Ruta del estudiante (9 pasos)
 
-Si `assets/config.js` está vacío, la página funciona en **modo local**: los datos se quedan en cada navegador (`localStorage` e `IndexedDB`) y solo se comparten entre pestañas del mismo navegador.
+| Paso | Qué hace el estudiante | Qué automatiza el sistema |
+|---|---|---|
+| 1. Registro | Crea su cuenta con su número de control y créditos | Revisa el mínimo de 70 % de créditos; si no lo cumple, manda el caso a la oficina |
+| 2. Inducción | Lee las reglas y responde 5 preguntas | Califica al instante (aprueba con 4 de 5) |
+| 3. Programa | Elige un programa | Solo le muestra los de su carrera con lugares libres y controla el cupo |
+| 4. Solicitud | Firma escribiendo su nombre | Genera la solicitud y la carta compromiso con folio y las envía a la dependencia |
+| 5. Aceptación | Espera | Recordatorio a la dependencia a los 2 días; a los 5 días el caso pasa a la oficina |
+| 6. Plan de trabajo | Captura objetivo, actividades y horario | Lo valida, calcula fechas de reportes y término mínimo |
+| 7. Servicio y reportes | Cada 2 meses captura sus horas | Abre y recuerda cada reporte; si la dependencia no responde en 5 días, **lo confirma solo**; si las horas exceden lo planeado, pide confirmación expresa; si pasan 30 días de atraso, marca posible abandono |
+| 8. Cierre | Escribe su reporte final | Se abre solo al cumplir 500 horas y 6 meses; pide la evaluación a la dependencia |
+| 9. Liberación | Descarga su constancia | **Libera automáticamente** y emite la constancia con folio verificable en línea |
 
-## Publicar en GitHub Pages
+## Perfiles
 
-1. Crea un repositorio en GitHub (puede ser público; los datos son ficticios).
-2. Sube **el contenido** de esta carpeta a la raíz del repositorio: `index.html`, `assets/`, `supabase/`, `.nojekyll`, `README.md` (y `version-php/` si quieres conservarla).
-3. En el repositorio entra a **Settings → Pages**.
-4. En **Source** elige **Deploy from a branch**, rama `main` y carpeta `/ (root)`. Guarda.
-5. Espera uno o dos minutos y abre `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+- **Estudiante:** ve siempre una sola cosa por hacer, su avance de horas y sus documentos.
+- **Dependencia:** una lista de pendientes de un clic: aceptar o rechazar estudiantes, confirmar, ajustar o rechazar horas y evaluar.
+- **Oficina de Servicio Social:** panel, excepciones, expedientes, programas, usuarios, bitácora y modo presentación.
+- **Cualquier persona:** puede verificar una constancia con su folio (`#/verificar`).
 
-Para probarlo en tu computadora basta con abrir `index.html` en el navegador, o servir la carpeta con `python -m http.server`.
+## Excepciones (lo único que llega a la oficina)
+
+| Excepción | Cuándo ocurre | Cómo se resuelve |
+|---|---|---|
+| Créditos por verificar | El estudiante registró menos de 70 % | La oficina captura los créditos del kárdex |
+| Dependencia sin responder | 5 días sin aceptar una solicitud | Aceptar en su nombre o cambiar de programa |
+| Horas fuera de lo normal | Reporte atípico sin confirmar en 10 días | Confirmar, ajustar o rechazar |
+| Evaluación sin respuesta | 7 días sin evaluación final | Registrar la evaluación en nombre de la dependencia |
+| Evaluación no satisfactoria | Promedio menor a "Suficiente" | Autorizar la liberación o no acreditar |
+| Posible abandono | 30 días de atraso en un reporte | Dar 15 días más o dar de baja |
+| Sin programa disponible | No hay lugares para su carrera | Abrir lugares o registrar un programa |
+
+Muchas se **cierran solas** cuando la situación cambia (por ejemplo, si la dependencia responde tarde).
 
 ## Cuentas de demostración
 
-Todas usan la contraseña `password`. En la pantalla de acceso puedes tocar una cuenta para llenar el formulario.
+Contraseña de todas: `password`. En la pantalla de acceso se pueden tocar para llenar el formulario.
 
-| Cuenta | Correo | Para qué sirve en la demo |
+| Correo | Perfil | Situación |
 |---|---|---|
-| Ana (estudiante) | alumno@demo.local | Está en Desarrollo con 120 horas y un documento observado por el sistema |
-| Jorge (estudiante) | jorge@demo.local | Le falta solo la carta de terminación: al entregarla se libera solo y descarga su constancia |
-| Supervisión | supervisor@demo.local | Atiende solo las excepciones |
-| Administración | admin@demo.local | Registra estudiantes, ve el porcentaje de decisiones automáticas y puede liberar manualmente un caso especial |
+| `pedro@demo.local` | Estudiante | Recién registrado: puede recorrer la ruta desde la inducción |
+| `alumno@demo.local` | Estudiante | Ana, a la mitad: puede enviar su reporte 2 |
+| `jorge@demo.local` | Estudiante | Terminó horas y reporte final; espera su evaluación |
+| `mariana@demo.local` | Estudiante | Liberada, con constancia verificable |
+| `ayuntamiento@demo.local` | Dependencia | Tiene una solicitud, un reporte y una evaluación pendientes |
+| `inea@demo.local` | Dependencia | Tiene un reporte con horas fuera de lo normal |
+| `oficina@demo.local` | Oficina | Tres excepciones abiertas |
 
-## Altas y cuentas
+## Modo presentación
 
-- **Registro propio:** en la pantalla de acceso, "Crea tu cuenta". El estudiante captura sus datos y créditos; el sistema le abre su expediente, le asigna programa (o lo deja en espera si tiene menos de 70%) y avisa al personal.
-- **Administración → Estudiantes:** registra estudiantes con contraseña temporal.
-- **Administración → Usuarios:** da de alta cuentas de Supervisión y Administración, desactiva o activa cuentas y restablece contraseñas.
-- **Mi cuenta:** cualquier usuario cambia su propia contraseña.
+El servicio social dura meses. En **Oficina → Presentación** se puede **adelantar la fecha** (+1 día, +1 semana, +1 mes…) para mostrar en vivo cómo el sistema confirma reportes, manda recordatorios, escala casos y libera estudiantes. La página muestra la lista de **lo que el sistema hará solo** en los próximos días y un guion sugerido.
 
-## Automatización del proceso
+## Tecnología
 
-Un motor de reglas (`runEngine` en `assets/app.js`) corre al abrir la página y después de cada acción. Sin intervención humana:
+- Página estática (HTML, CSS y JavaScript sin dependencias) publicada en **GitHub Pages**.
+- Datos compartidos en **Supabase** (tabla `app_state`), con control de versiones para que dos personas que guardan al mismo tiempo no se sobrescriban. Cada pantalla se actualiza sola cada 3 segundos.
+- Los PDF se generan en el navegador; no se guardan archivos.
+- Si `assets/config.js` está vacío, funciona en modo local (datos solo en ese navegador).
+- La página se actualiza sola cuando se publica una versión nueva.
 
-- **Revisa cada documento al entregarlo:** formato y tamaño, que el contenido sea realmente PDF/JPG/PNG (no solo la extensión), duplicados comparando la huella SHA-256 del archivo, que corresponda a la etapa actual y que no esté repetido. Si todo está bien queda **validado** al instante; si no, queda **observado** con el motivo exacto.
-- **Asigna folio y fecha** a cada documento.
-- **Evalúa los reportes bimestrales:** horas dentro del rango, actividades descritas y formato firmado válido. Al evaluarse se suman las horas.
-- **Reportes complementarios:** si con los 3 bimestrales no se juntan las 500 horas, el sistema habilita reportes complementarios hasta completarlas.
-- **Asigna programa** según la carrera y el cupo disponible.
-- **Bloquea** expedientes con menos de 70% de créditos y los desbloquea solo cuando se corrigen.
-- **Calcula fechas:** inicio, plan de trabajo (20 días), vencimiento de cada reporte (cada 2 meses + 5 días) y término estimado (6 meses).
-- **Avanza el estado** del expediente según sus requisitos: Inicio, Desarrollo y Cierre (14 requisitos).
-- **Libera automáticamente** al cumplir todo, incluido el periodo mínimo de 6 meses, y genera la constancia en PDF con folio.
-- **Avisa:** resultados de revisiones y recordatorios de fechas próximas o vencidas (pestaña Avisos).
+### Configurar Supabase (una sola vez)
 
-**Solo pasa al personal (pestaña Excepciones):** archivos idénticos a los de otro estudiante, documentos de tipo "Otro", reportes con más de 250 horas, segundos intentos fallidos y créditos insuficientes. El inicio del personal muestra qué porcentaje de las decisiones tomó el sistema.
+1. Crear un proyecto en https://supabase.com.
+2. En **SQL Editor → New query**, pegar `supabase/setup.sql` y presionar **Run**.
+3. Copiar la **Project URL** y la llave **publishable** (o **anon**) en `assets/config.js`.
 
-## Publicar cambios con un clic
+### Publicar cambios
 
-El repositorio incluye `publicar.ps1` y una tarea de VS Code:
+Desde la terminal de Visual Studio Code: **Ctrl + Shift + B** (ejecuta `publicar.ps1`, que actualiza la versión y sube los cambios).
 
-1. Abre en VS Code la carpeta del repositorio.
-2. Presiona **Ctrl + Shift + B** (o escribe `.\publicar.ps1` en la terminal).
-3. El script hace `git add`, commit con fecha, `pull`, `push`, espera a que GitHub Pages publique y abre la página.
+## Reglas configurables
 
-Para poner un mensaje propio: `.\publicar.ps1 "Cambié los colores"`.
+Todas están al inicio de `assets/app.js` en el objeto `RULES`: horas (500), créditos mínimos (70 %), periodo mínimo (6 meses), días para confirmación tácita (5), días para escalar a la oficina (5, 7 y 10), días para posible abandono (30), máximo de horas por bimestre (250), entre otras.
 
 ## Limitaciones
 
-- Los permisos por rol se controlan en la página y la llave pública de Supabase permite leer y escribir la tabla, así que es un prototipo académico y no un sistema seguro para datos reales.
-- No se deben subir documentos reales de estudiantes.
-- Para producción haría falta Supabase Auth con reglas por usuario (RLS) o un backend propio.
-
-## Versión PHP original
-
-La carpeta `version-php/` conserva la versión original en PHP + MySQL para XAMPP (`index.php`, `includes/`, `config/`, `database.sql`). GitHub Pages no la ejecuta; sirve como referencia o para correrla en XAMPP.
+- La llave pública de Supabase permite leer y escribir la tabla, y los permisos por perfil se aplican en la página. Para producción haría falta Supabase Auth con reglas por usuario (RLS) o un servidor propio.
+- No se conecta al SII: los créditos los declara el estudiante y la oficina los verifica solo cuando no alcanzan el mínimo.
+- La carpeta `version-php/` es la primera versión del proyecto (PHP + MySQL) y ya no corresponde a este diseño.
