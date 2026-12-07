@@ -1,0 +1,13 @@
+clave,valor
+creditos_minimos,70
+horas_requeridas,500
+meses_minimos,6
+meses_maximos,24
+dias_aceptacion_tacita,3
+dias_confirmacion_tacita,5
+horas_max_reporte,250
+horas_atipicas,200
+dias_escalar_atipico,10
+dias_sin_reporte_abandono,75
+dias_escalar_evaluacion,7
+calificacion_minima,2

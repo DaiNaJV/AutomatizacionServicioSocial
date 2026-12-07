@@ -1,0 +1,5 @@
+id,programa,dependencia,responsable,correo_responsable,cupo,carreras
+P1,Alfabetización y apoyo educativo,"INEA, plaza comunitaria Matehuala",Lic. Rosa Elena Vázquez,inea@demo.local,12,Ingeniería en Gestión Empresarial;Ingeniería Industrial;Ingeniería en Sistemas Computacionales;Ingeniería Electromecánica;Ingeniería Civil
+P2,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,C.P. Marco Antonio Ruiz,ayuntamiento@demo.local,3,Ingeniería en Gestión Empresarial;Ingeniería Industrial
+P3,Soporte técnico en laboratorios,"Depto. de Sistemas y Computación, TecNM Matehuala",Ing. Laura Pineda Solís,sistemas@demo.local,2,Ingeniería en Sistemas Computacionales
+P4,Mantenimiento de espacios comunitarios,DIF Municipal Matehuala,Arq. Tomás Ibarra Leija,dif@demo.local,4,Ingeniería Electromecánica;Ingeniería Civil;Ingeniería Industrial

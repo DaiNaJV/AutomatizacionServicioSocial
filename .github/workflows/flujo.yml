@@ -1,0 +1,124 @@
+# Flujo automático de Servicio Social: 3 procesos encadenados que corren solos en la nube.
+# Disparadores:
+#   - Todos los días a las 07:00 (hora de la Ciudad de México): avanza plazos (aceptaciones y confirmaciones tácitas, escalamientos).
+#   - Cuando llegan datos nuevos a flujo/entrada/ (por ejemplo, los datos de prueba del cliente).
+#   - Manual desde la pestaña Actions (opcional, para demostraciones).
+name: Flujo Servicio Social
+
+on:
+  schedule:
+    - cron: "0 13 * * *"          # 13:00 UTC = 07:00 en la Ciudad de México
+  push:
+    branches: [main]
+    paths: ["flujo/entrada/**", "flujo/*.py", ".github/workflows/flujo.yml"]
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha de corte AAAA-MM-DD (vacío = hoy)"
+        required: false
+
+permissions:
+  contents: write     # para guardar los resultados en el repositorio
+  issues: write       # para publicar el reporte de la oficina
+
+concurrency:
+  group: flujo-servicio-social
+  cancel-in-progress: false
+
+env:
+  FECHA_CORTE: ${{ github.event.inputs.fecha }}
+  PYTHON: "3.12"
+
+jobs:
+  pruebas:
+    name: Pruebas de aceptación
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - run: python -m unittest discover -s flujo/pruebas -v
+
+  proceso1:
+    name: "Proceso 1: Inscripción"
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - run: python flujo/ejecutar.py 1 --salida salida
+      - uses: actions/upload-artifact@v4
+        with: { name: etapa1, path: salida/1_inscripcion }
+
+  proceso2:
+    name: "Proceso 2: Horas y reportes"
+    needs: proceso1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - uses: actions/download-artifact@v4        # la salida del proceso 1 es su entrada
+        with: { name: etapa1, path: salida/1_inscripcion }
+      - run: python flujo/ejecutar.py 2 --salida salida
+      - uses: actions/upload-artifact@v4
+        with: { name: etapa2, path: salida/2_horas }
+
+  proceso3:
+    name: "Proceso 3: Cierre y liberación"
+    needs: proceso2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - uses: actions/download-artifact@v4        # la salida del proceso 2 es su entrada
+        with: { name: etapa2, path: salida/2_horas }
+      - run: python flujo/ejecutar.py 3 --salida salida
+      - uses: actions/upload-artifact@v4
+        with: { name: etapa3, path: salida/3_liberacion }
+
+  avisos:
+    name: Avisos a cada interesado
+    needs: proceso3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "etapa*", path: artefactos }
+      - name: Juntar resultados de los 3 procesos
+        run: |
+          rm -rf flujo/salida/1_inscripcion flujo/salida/2_horas flujo/salida/3_liberacion
+          mkdir -p flujo/salida
+          cp -r artefactos/etapa1 flujo/salida/1_inscripcion
+          cp -r artefactos/etapa2 flujo/salida/2_horas
+          cp -r artefactos/etapa3 flujo/salida/3_liberacion
+      - name: Crear etiqueta del reporte (una sola vez)
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: gh label create reporte-oficina --color 1B396A --description "Reporte diario de la Oficina de Servicio Social" --repo "$GITHUB_REPOSITORY" || true
+      - name: Generar reportes, enviar correos y publicar el reporte de la oficina
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLICAR_ISSUE: "1"
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_REDIRIGIR_A: ${{ secrets.SMTP_REDIRIGIR_A }}
+          CORREO_OFICINA: ${{ secrets.CORREO_OFICINA }}
+        run: python flujo/ejecutar.py avisos
+      - name: Guardar resultados en el repositorio
+        run: |
+          git config user.name "flujo-servicio-social[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flujo/salida
+          git diff --cached --quiet && echo "Sin cambios" && exit 0
+          git commit -m "Resultados del flujo $(python -c "import json;print(json.load(open('flujo/salida/resumen.json'))['fecha_corte'])")"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Resumen de la corrida
+        run: |
+          echo "## Flujo de Servicio Social" >> "$GITHUB_STEP_SUMMARY"
+          cat flujo/salida/reportes/oficina.md >> "$GITHUB_STEP_SUMMARY"

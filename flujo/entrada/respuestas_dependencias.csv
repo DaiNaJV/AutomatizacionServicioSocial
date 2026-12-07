@@ -1,0 +1,11 @@
+fecha,control,programa_id,decision,motivo
+2026-04-21,21010140,P2,acepta,
+2026-05-21,21010099,P4,acepta,
+2026-05-27,21010112,P2,acepta,
+2026-08-04,22010001,P3,acepta,
+2026-09-30,22010058,P4,acepta,
+2026-11-11,22010245,P4,acepta,
+2026-11-13,22010233,P4,rechaza,No tenemos actividades de electromecánica este periodo
+2026-11-14,22010233,P1,acepta,
+2026-12-06,23010102,P1,rechaza,El horario del programa no coincide con sus clases
+2026-12-06,22010045,P4,quizas,
