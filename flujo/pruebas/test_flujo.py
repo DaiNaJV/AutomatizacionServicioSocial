@@ -80,7 +80,7 @@ class Inscripcion(Base):
         self.assertEqual(b["estado"], "rechazada")
         self.assertIn("0.1", b["motivo"])
 
-    def test_RF03_descarta_solicitudes_duplicadas(self):
+    def test_RF01b_descarta_solicitudes_duplicadas(self):
         res = self.correr("2026-12-02")
         self.assertEqual(sum(e["control"] == "A1" for e in res["p1"]), 1)
         self.assertTrue(any("repetida" in e["problema"] for e in res["p1_ctx"].errores))
@@ -131,7 +131,7 @@ class Horas(Base):
         self.assertEqual(self.correr("2026-03-10")["p2"][0]["horas_confirmadas"], "0")
         self.assertEqual(self.correr("2026-03-11")["p2"][0]["horas_confirmadas"], "150")
 
-    def test_RF10_atipico_requiere_confirmacion_y_escala(self):
+    def test_RF11_atipico_requiere_confirmacion_y_escala(self):
         self.archivos(reportes="fecha,control,periodo,horas,actividades\n2026-03-06,A1,1,220,x\n")
         res = self.correr("2026-03-15")
         self.assertEqual(res["p2"][0]["horas_confirmadas"], "0")      # no se confirma solo
@@ -150,7 +150,7 @@ class Liberacion(Base):
                       respuestas_dependencias="fecha,control,programa_id,decision,motivo\n2026-01-06,A1,S,acepta,\n",
                       reportes="fecha,control,periodo,horas,actividades\n2026-02-20,A1,1,170,x\n2026-03-20,A1,2,170,x\n2026-04-20,A1,3,170,x\n")
 
-    def test_RF11_cierre_solo_con_500_horas_y_6_meses(self):
+    def test_RF10_cierre_solo_con_500_horas_y_6_meses(self):
         res = self.correr("2026-05-30")                                 # 510 h pero menos de 6 meses
         self.assertEqual(res["p3"][0]["estado"], "horas_completas")
         res = self.correr("2026-07-06")                                 # ya pasó el periodo mínimo

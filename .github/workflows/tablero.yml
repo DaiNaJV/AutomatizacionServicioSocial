@@ -1,0 +1,23 @@
+# Crea o actualiza los issues del tablero (un issue por paquete de la EDT, con estimación, horas reales e hito).
+# Se ejecuta a mano desde Actions → "Tablero del proyecto" → Run workflow, o al cambiar gestion/tablero.csv.
+name: Tablero del proyecto
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["gestion/tablero.csv"]
+
+permissions:
+  issues: write
+
+jobs:
+  tablero:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python gestion/crear_tablero.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
