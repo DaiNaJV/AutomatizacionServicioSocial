@@ -50,17 +50,7 @@ Muchas se **cierran solas** cuando la situación cambia (por ejemplo, si la depe
 
 ## Cuentas de demostración
 
-Contraseña de todas: `password`. En la pantalla de acceso se pueden tocar para llenar el formulario.
-
-| Correo | Perfil | Situación |
-|---|---|---|
-| `pedro@demo.local` | Estudiante | Recién registrado: puede recorrer la ruta desde la inducción |
-| `alumno@demo.local` | Estudiante | Ana, a la mitad: puede enviar su reporte 2 |
-| `jorge@demo.local` | Estudiante | Terminó horas y reporte final; espera su evaluación |
-| `mariana@demo.local` | Estudiante | Liberada, con constancia verificable |
-| `ayuntamiento@demo.local` | Dependencia | Tiene una solicitud, un reporte y una evaluación pendientes |
-| `inea@demo.local` | Dependencia | Tiene un reporte con horas fuera de lo normal |
-| `oficina@demo.local` | Oficina | Dos excepciones abiertas y el periodo de solicitudes abierto |
+Las cuentas de prueba y los números de control para la demostración están en un documento aparte; no se muestran en la página ni en este repositorio.
 
 ## Solicitud de servicio social
 
@@ -72,7 +62,7 @@ Los estudiantes no crean una cuenta libre: **solicitan su servicio con su númer
 
 La oficina **no da de alta a nadie**: en *Solicitudes* solo define las fechas del periodo (o lo cierra con un botón) y ve el historial de solicitudes con su resultado. Para casos especiales hay un *alta manual* con la misma revisión de créditos.
 
-Para probar: `22010210`, `22010233`, `22010245` y `23010188` cumplen; `23010199`, `23010150` y `23010177` no cumplen. El kárdex es una lista simulada; en el sistema real la consulta se haría al SII.
+El kárdex es una lista simulada; en el sistema real la consulta se haría al SII.
 
 ## Modo presentación
 

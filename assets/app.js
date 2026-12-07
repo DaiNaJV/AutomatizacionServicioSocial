@@ -707,11 +707,6 @@ const ICON = {
 
 /* ---------- Acceso ---------- */
 function viewLogin(){
-  const demo = [
-    ['Estudiantes', [['alumno@demo.local','Ana, a la mitad de su servicio'],['pedro@demo.local','Pedro, recién registrado'],['jorge@demo.local','Jorge, a punto de liberar'],['mariana@demo.local','Mariana, ya liberada']]],
-    ['Dependencia', [['ayuntamiento@demo.local','H. Ayuntamiento de Matehuala'],['inea@demo.local','INEA, plaza comunitaria']]],
-    ['Oficina', [['oficina@demo.local','Oficina de Servicio Social']]]
-  ];
   return `
   <div class="gate">
     <section class="gate-side">
@@ -736,11 +731,6 @@ function viewLogin(){
           <button class="btn primary wide">Entrar</button>
         </form>
         <div class="cta-req"><p><b>¿Vas a iniciar tu servicio social?</b> Solicítalo con tu número de control; revisamos tus créditos al instante.</p><a class="btn wide" href="#/solicitar">Solicitar mi servicio social</a></div>
-        <div class="demo">
-          <h3>Cuentas de demostración</h3>
-          <p class="muted">Contraseña de todas: <b>password</b>. Toca una para llenar el formulario.</p>
-          ${demo.map(([g, list]) => `<div class="demo-g"><h4>${g}</h4>${list.map(([m, d]) => `<button type="button" class="demo-b" data-click="fill" data-email="${m}"><b>${esc(d)}</b><small>${m}</small></button>`).join('')}</div>`).join('')}
-        </div>
       </div>
     </section>
   </div>`;
@@ -763,7 +753,6 @@ function viewRequest(){
     <div><h1>Solicitar mi servicio social</h1><p class="muted" style="margin-top:8px">Escribe tu número de control. Revisamos tu kárdex al instante: si tienes ${RULES.minCredits} % de créditos o más, se crea tu cuenta y empiezas con la inducción en línea.${w.from && w.to ? ` Periodo de solicitudes: ${fmtDate(w.from)} al ${fmtDate(w.to)}.` : ''}</p></div>
     ${requestsOpen() ? `<form class="form inline" data-action="requestCheck"><label class="field grow"><span>Número de control</span><input id="req-control" name="control" required inputmode="numeric" autocomplete="off" maxlength="10" value="${esc(r.control || '')}"></label><button class="btn primary">Revisar</button></form>` : ''}
     ${result}
-    <p class="muted fine">Para probar la demostración: 22010210 cumple; 23010199 no cumple.</p>
     <a class="link" href="#/login">Ya tengo cuenta: iniciar sesión</a>
   </div>`;
 }
