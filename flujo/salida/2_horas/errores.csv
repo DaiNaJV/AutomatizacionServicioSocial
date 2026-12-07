@@ -1,0 +1,4 @@
+proceso,archivo,fila,dato,problema
+2,reportes.csv,18,23010150,El estudiante no tiene un servicio social activo.
+2,reportes.csv,15,22010001,Horas inválidas (300): deben estar entre 1 y 250.
+2,reportes.csv,19,22010033,Fecha inválida.

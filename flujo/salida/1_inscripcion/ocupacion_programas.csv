@@ -1,0 +1,5 @@
+programa_id,programa,dependencia,cupo,ocupados
+P1,Alfabetización y apoyo educativo,"INEA, plaza comunitaria Matehuala",12,2
+P2,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,3,3
+P3,Soporte técnico en laboratorios,"Depto. de Sistemas y Computación, TecNM Matehuala",2,2
+P4,Mantenimiento de espacios comunitarios,DIF Municipal Matehuala,4,4

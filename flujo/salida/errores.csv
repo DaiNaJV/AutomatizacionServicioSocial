@@ -1,0 +1,9 @@
+proceso,archivo,fila,dato,problema
+1,kardex.csv,18,23010177,Fila del kárdex sin número de control o con créditos inválidos.
+1,respuestas_dependencias.csv,11,22010045,"Respuesta incompleta: se requiere fecha, control y decisión acepta/rechaza."
+1,solicitudes.csv,13,23010150,Solicitud repetida; se conserva la primera.
+1,solicitudes.csv,14,99999999,El número de control no está en el kárdex.
+2,reportes.csv,18,23010150,El estudiante no tiene un servicio social activo.
+2,reportes.csv,15,22010001,Horas inválidas (300): deben estar entre 1 y 250.
+2,reportes.csv,19,22010033,Fecha inválida.
+3,evaluaciones.csv,4,22010001,"Evaluación incompleta: fecha, control y los 5 criterios con valor 1, 2, 3 o 4."
