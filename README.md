@@ -18,7 +18,7 @@ En el proceso tradicional la oficina de Servicio Social recibe, revisa, sella y 
 
 | Paso | Qué hace el estudiante | Qué automatiza el sistema |
 |---|---|---|
-| 1. Alta | La oficina escribe su número de control | Consulta el kárdex al instante: si tiene 70 % de créditos o más, crea su cuenta (correo institucional y número de control como contraseña inicial); si no, no permite el alta |
+| 1. Registro | Solicita su servicio con su número de control | Consulta el kárdex al instante: si tiene 70 % de créditos o más, crea su cuenta (correo institucional y número de control como contraseña inicial); si no, le dice cuánto le falta |
 | 2. Inducción | Lee las reglas y responde 5 preguntas | Califica al instante (aprueba con 4 de 5) |
 | 3. Programa | Elige un programa | Solo le muestra los de su carrera con lugares libres y controla el cupo |
 | 4. Solicitud | Firma escribiendo su nombre | Genera la solicitud y la carta compromiso con folio y las envía a la dependencia |
@@ -32,7 +32,7 @@ En el proceso tradicional la oficina de Servicio Social recibe, revisa, sella y 
 
 - **Estudiante:** ve siempre una sola cosa por hacer, su avance de horas y sus documentos.
 - **Dependencia:** una lista de pendientes de un clic: aceptar o rechazar estudiantes, confirmar, ajustar o rechazar horas y evaluar.
-- **Oficina de Servicio Social:** da de alta a los estudiantes y después solo atiende excepciones. También tiene panel, expedientes, programas, usuarios, bitácora y modo presentación.
+- **Oficina de Servicio Social:** abre y cierra el periodo de solicitudes y atiende excepciones. También tiene panel, expedientes, programas, usuarios, bitácora y modo presentación.
 - **Cualquier persona:** puede verificar una constancia con su folio (`#/verificar`).
 
 ## Excepciones (lo único que llega a la oficina)
@@ -60,13 +60,19 @@ Contraseña de todas: `password`. En la pantalla de acceso se pueden tocar para 
 | `mariana@demo.local` | Estudiante | Liberada, con constancia verificable |
 | `ayuntamiento@demo.local` | Dependencia | Tiene una solicitud, un reporte y una evaluación pendientes |
 | `inea@demo.local` | Dependencia | Tiene un reporte con horas fuera de lo normal |
-| `oficina@demo.local` | Oficina | Dos excepciones abiertas y siete estudiantes en el kárdex sin cuenta (cuatro cumplen, tres no) |
+| `oficina@demo.local` | Oficina | Dos excepciones abiertas y el periodo de solicitudes abierto |
 
-## Alta de estudiantes
+## Solicitud de servicio social
 
-Los estudiantes **no crean su cuenta**. En **Oficina → Altas** se escribe el número de control y el sistema muestra al instante nombre, carrera, semestre y porcentaje de créditos del kárdex, y si **cumple** o **no cumple** el mínimo de 70 %. Solo se puede dar de alta a quien cumple. También se puede dar de alta de una vez a todos los elegibles del kárdex.
+Los estudiantes no crean una cuenta libre: **solicitan su servicio con su número de control** desde la pantalla de acceso (*Solicitar mi servicio social*).
 
-Cada estudiante entra con su **correo institucional** (`l` + número de control + `@matehuala.tecnm.mx`) y su **número de control como contraseña inicial**, que puede cambiar en *Mi cuenta*. Ejemplo en la demo: `l22010210@matehuala.tecnm.mx` / `22010210` después de darla de alta.
+1. El sistema consulta el kárdex y muestra nombre, carrera, semestre y créditos.
+2. Si tiene **70 % o más**, el estudiante confirma que es él y **la cuenta se crea sola**. Entra con su correo institucional (`l` + número de control + `@matehuala.tecnm.mx`) y su número de control como contraseña inicial, que puede cambiar en *Mi cuenta*.
+3. Si no cumple, se le dice cuántos créditos le faltan; si no está en el kárdex o ya tiene cuenta, también se le avisa.
+
+La oficina **no da de alta a nadie**: en *Solicitudes* solo define las fechas del periodo (o lo cierra con un botón) y ve el historial de solicitudes con su resultado. Para casos especiales hay un *alta manual* con la misma revisión de créditos.
+
+Para probar: `22010210`, `22010233`, `22010245` y `23010188` cumplen; `23010199`, `23010150` y `23010177` no cumplen. El kárdex es una lista simulada; en el sistema real la consulta se haría al SII.
 
 ## Modo presentación
 

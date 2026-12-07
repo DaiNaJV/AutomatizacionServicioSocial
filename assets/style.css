@@ -317,3 +317,8 @@ tr.off td{opacity:.55}
 .credit-bar s{position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--bad)}
 .block-h{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px}
 .fine{font-size:13px; margin-top:12px}
+.cta-req{margin-top:22px; padding:16px; border:1px solid var(--line); border-radius:var(--r-m); background:#F5F8FD; display:grid; gap:12px}
+.cta-req p{font-size:15px}
+.period.is-open{border-top-color:var(--ok)} .period.is-closed{border-top-color:var(--bad)}
+.period.is-open .clock-d{color:var(--ok)} .period.is-closed .clock-d{color:var(--bad)}
+.danger-zone .block{margin-top:8px}

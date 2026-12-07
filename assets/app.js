@@ -36,7 +36,7 @@ const ROLE = { student:'Estudiante', receptor:'Dependencia', office:'Oficina de 
 const CAMPUS = 'Tecnológico Nacional de México, Campus Matehuala';
 
 const STEPS = [
-  {k:'registro',   t:'Alta',                  d:'La oficina te registra'},
+  {k:'registro',   t:'Registro',              d:'Validación de créditos'},
   {k:'induccion',  t:'Inducción',             d:'Curso en línea'},
   {k:'programa',   t:'Programa',              d:'Eliges dónde'},
   {k:'solicitud',  t:'Solicitud',             d:'Firma en línea'},
@@ -220,6 +220,11 @@ const activeExps = () => db.exps.filter(e => !['liberado','baja'].includes(e.sta
 const seatsUsed = p => db.exps.filter(e => e.programId === p.id && !['liberado','baja'].includes(e.status)).length;
 const kardexOf = control => (db.kardex || []).find(k => k.control === String(control || '').trim().toUpperCase());
 const studentByControl = control => db.students.find(s => s.control === String(control || '').trim().toUpperCase());
+/* Periodo de solicitudes (lo abre y cierra la oficina) */
+const requestWindow = () => db.requestWindow || {from:null, to:null};
+const requestsOpen = () => { const w = requestWindow(); return !!(w.from && w.to && today() >= w.from && today() <= w.to); };
+function logRequest(control, result, name=''){ (db.requests = db.requests || []).push({id:nextId('requests'), control, name, result, at:nowISO()}); }
+const REQ_RESULT = {aprobada:'Aprobada y cuenta creada', no_cumple:'No cumple créditos', no_encontrado:'No está en el kárdex', ya_tiene:'Ya tenía cuenta', cerrado:'Periodo cerrado'};
 const programsFor = st => db.programs.filter(p => p.active !== false && (!p.careers.length || p.careers.includes(st.career)));
 
 function me(){ const id = Number(sessionStorage.getItem(SESSION_KEY)); const u = id ? userById(id) : null; return u && u.active ? u : null; }
@@ -464,6 +469,8 @@ async function seed(){
   [['23010150','Sofía Méndez Ibarra',0,6,64], ['23010177','Ricardo Leal Montoya',1,7,58.5], ['23010199','Karla Ibáñez Torres',1,7,69.5],
    ['22010210','Daniela Fuentes Arriaga',2,8,82], ['22010233','Emilio Zapata Guerra',3,8,77], ['22010245','Paulina Reyes Castro',4,8,74], ['23010188','Andrés Silva Ponce',0,7,71]
   ].forEach(([control, name, c, semester, credits]) => db.kardex.push({control, name, career:CAREERS[c], semester, credits, email:`l${control}@matehuala.tecnm.mx`}));
+  db.requestWindow = {from:addDays(t, -10), to:addDays(t, 20)};
+  db.requests = [{id:nextId('requests'), control:'23010102', name:'Pedro Salinas Gómez', result:'aprobada', at:at(0, 9)}, {id:nextId('requests'), control:'23010150', name:'Sofía Méndez Ibarra', result:'no_cumple', at:at(1, 12)}];
 
   db.events.push({id:nextId('events'), expId:mar.id, userId:null, kind:'liberacion', desc:`Servicio de Mariana Torres Vega liberado automáticamente con 505 horas. Constancia ${mar.releaseFolio}.`, at:at(45), auto:true});
   [[jor, 'Reporte 3 de Jorge Castillo Méndez confirmado por la dependencia.', 12, false, rAyto],
@@ -476,6 +483,10 @@ async function seed(){
   db.events.sort((a,b) => a.at.localeCompare(b.at));
 }
 
+function migrate(){
+  if(!db.requests) db.requests = [];
+  if(!db.requestWindow) db.requestWindow = {from:addDays(realToday(), -10), to:addDays(realToday(), 20)};
+}
 async function loadDb(){
   if(CLOUD){
     const row = await Cloud.pull();
@@ -485,10 +496,11 @@ async function loadDb(){
       if(await Cloud.insert(db)) Cloud.version = 1;
       else { const r = await Cloud.pull(); db = r.data; Cloud.version = r.version; }
     } else { Cloud.version = row.version; await seed(); save(); }
-    keepLocal(); return;
+    migrate(); keepLocal(); return;
   }
   try{ db = JSON.parse(localStorage.getItem(DB_KEY)); }catch(e){ db = null; }
   if(!db || db.version !== 4){ await seed(); save(); }
+  migrate();
 }
 
 /* ================= Documentos PDF generados por el sistema ================= */
@@ -637,7 +649,7 @@ const ROUTES = {
   pendientes:   {label:'Pendientes',   roles:['receptor'], view:viewReceptorQueue, badge:u => queueCount(receptorQueue(u))},
   estudiantes:  {label:'Mis estudiantes', roles:['receptor'], view:viewReceptorStudents},
   panel:        {label:'Panel',        roles:['office'],   view:viewPanel},
-  altas:        {label:'Altas', roles:['office'], view:viewAltas},
+  altas:        {label:'Solicitudes', roles:['office'], view:viewAltas},
   excepciones:  {label:'Excepciones',  roles:['office'],   view:viewExceptions, badge:() => openExceptions().length},
   expedientes:  {label:'Expedientes',  roles:['office'],   view:viewFiles},
   expediente:   {label:'Expediente',   roles:['office'],   view:viewFile, hidden:true},
@@ -654,6 +666,7 @@ function render(){
   const app = $('#app'); if(!app || !db) return;
   const {name, arg} = parseRoute();
   if(name === 'verificar'){ app.innerHTML = viewVerify(arg); document.title = 'Verificar constancia · Servicio Social'; return; }
+  if(name === 'solicitar' && !me()){ app.innerHTML = viewRequest(); document.title = 'Solicitar servicio social'; $('#req-control')?.focus(); return; }
   const u = me();
   if(!u){ app.innerHTML = viewLogin(); document.title = 'Servicio Social en Línea · TecNM Matehuala'; $('#email')?.focus(); return; }
   let r = ROUTES[name];
@@ -706,10 +719,10 @@ function viewLogin(){
       <div class="gate-copy">
         <h1>Tu servicio social, de la inscripción a la constancia, sin filas ni papeles.</h1>
         <ol class="gate-steps">
-          <li><span><b>La oficina</b> da de alta al estudiante con su número de control; el sistema revisa sus créditos al instante.</span></li>
-          <li><span><b>El estudiante</b> sigue una ruta de 9 pasos y siempre sabe qué le toca.</span></li>
+          <li><span><b>El estudiante</b> solicita su servicio con su número de control; el sistema revisa su kárdex y le crea su cuenta al instante.</span></li>
+          <li><span>Después sigue una ruta de 9 pasos y siempre sabe qué le toca.</span></li>
           <li><span><b>La dependencia</b> acepta, confirma horas y evalúa con un clic.</span></li>
-          <li><span><b>El sistema</b> genera los documentos, recuerda fechas y libera solo. Después del alta, la oficina solo atiende casos especiales.</span></li>
+          <li><span><b>El sistema</b> genera los documentos, recuerda fechas y libera solo. La oficina solo abre el periodo de solicitudes y atiende casos especiales.</span></li>
         </ol>
       </div>
       <a class="gate-verify" href="#/verificar">Verificar una constancia de liberación</a>
@@ -722,7 +735,7 @@ function viewLogin(){
           <label class="field"><span>Contraseña</span><input type="password" id="password" name="password" autocomplete="current-password" required></label>
           <button class="btn primary wide">Entrar</button>
         </form>
-        <p class="alt">¿Aún no tienes cuenta? La Oficina de Servicio Social te da de alta con tu número de control cuando cumples el ${RULES.minCredits} % de créditos. Tu usuario es tu correo institucional y tu contraseña inicial, tu número de control.</p>
+        <div class="cta-req"><p><b>¿Vas a iniciar tu servicio social?</b> Solicítalo con tu número de control; revisamos tus créditos al instante.</p><a class="btn wide" href="#/solicitar">Solicitar mi servicio social</a></div>
         <div class="demo">
           <h3>Cuentas de demostración</h3>
           <p class="muted">Contraseña de todas: <b>password</b>. Toca una para llenar el formulario.</p>
@@ -730,6 +743,28 @@ function viewLogin(){
         </div>
       </div>
     </section>
+  </div>`;
+}
+function viewRequest(){
+  const w = requestWindow(); const r = ui.req || {}; const k = r.control ? kardexOf(r.control) : null;
+  let result = '';
+  if(!requestsOpen()) result = `<div class="verdict bad"><p class="v-head">El periodo de solicitudes está cerrado</p><p>${w.from && today() < w.from ? `Abre el ${fmtDate(w.from, true)}.` : 'La Oficina de Servicio Social anunciará el siguiente periodo.'}</p></div>`;
+  else if(r.result === 'no_encontrado') result = `<div class="verdict bad"><p class="v-head">No encontramos el número de control ${esc(r.control)}</p><p>Revisa que esté bien escrito. Solo pueden solicitar estudiantes inscritos.</p></div>`;
+  else if(r.result === 'ya_tiene') result = `<div class="verdict"><p class="v-head">Ya tienes cuenta</p><p>Entra con tu correo institucional ${esc(k.email)}. Si olvidaste tu contraseña, escribe a la Oficina de Servicio Social.</p><a class="btn primary" href="#/login">Iniciar sesión</a></div>`;
+  else if(r.result === 'no_cumple') result = `<div class="verdict bad"><p class="v-head">Todavía no puedes iniciar</p><p>${esc(firstName(k.name))}, tu kárdex registra <b>${k.credits} %</b> de créditos y se requiere <b>${RULES.minCredits} %</b>. Te faltan ${(RULES.minCredits - k.credits).toFixed(1).replace('.0', '')} %. Podrás solicitarlo cuando los completes.</p></div>`;
+  else if(r.result === 'cumple') result = `<div class="verdict ok"><p class="v-head">${ICON.check} Cumples los requisitos</p>
+    <dl class="facts-dl"><dt>Nombre</dt><dd>${esc(k.name)}</dd><dt>Carrera</dt><dd>${esc(k.career)}</dd><dt>Semestre</dt><dd>${k.semester}°</dd><dt>Créditos</dt><dd>${k.credits} %</dd><dt>Correo institucional</dt><dd>${esc(k.email)}</dd></dl>
+    <form class="form" data-action="requestConfirm"><input type="hidden" name="control" value="${esc(k.control)}">
+      <label class="opt"><input type="checkbox" required> Soy ${esc(k.name)} y quiero iniciar mi servicio social.</label>
+      <button class="btn primary">Confirmar y crear mi cuenta</button></form></div>`;
+  return `
+  <div class="verify">
+    <a class="brand" href="#/login"><span class="seal" aria-hidden="true">SS</span><span class="brand-t"><b>Servicio Social en Línea</b><small>${CAMPUS}</small></span></a>
+    <div><h1>Solicitar mi servicio social</h1><p class="muted" style="margin-top:8px">Escribe tu número de control. Revisamos tu kárdex al instante: si tienes ${RULES.minCredits} % de créditos o más, se crea tu cuenta y empiezas con la inducción en línea.${w.from && w.to ? ` Periodo de solicitudes: ${fmtDate(w.from)} al ${fmtDate(w.to)}.` : ''}</p></div>
+    ${requestsOpen() ? `<form class="form inline" data-action="requestCheck"><label class="field grow"><span>Número de control</span><input id="req-control" name="control" required inputmode="numeric" autocomplete="off" maxlength="10" value="${esc(r.control || '')}"></label><button class="btn primary">Revisar</button></form>` : ''}
+    ${result}
+    <p class="muted fine">Para probar la demostración: 22010210 cumple; 23010199 no cumple.</p>
+    <a class="link" href="#/login">Ya tengo cuenta: iniciar sesión</a>
   </div>`;
 }
 function viewVerify(arg){
@@ -1019,20 +1054,32 @@ function lookupHtml(raw){
   </div>`;
 }
 function viewAltas(){
+  const w = requestWindow(); const open = requestsOpen();
+  const reqs = (db.requests || []).slice().sort((a,b) => b.at.localeCompare(a.at)).slice(0, 12);
   const pending = (db.kardex || []).filter(k => !studentByControl(k.control));
-  const eligible = pending.filter(k => k.credits >= RULES.minCredits);
+  const approved = (db.requests || []).filter(r => r.result === 'aprobada').length;
   return `
-  <div class="head"><div><h1>Alta de estudiantes</h1><p>Escribe el número de control: el sistema consulta el kárdex y te dice al instante si el estudiante cumple el ${RULES.minCredits} % de créditos. Al darlo de alta recibe su acceso y su ruta empieza sola.</p></div></div>
-  <section class="block lookup">
-    <form class="form inline" data-action="lookup" role="search"><label class="field grow"><span>Número de control</span><input name="control" id="control" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="22010210" data-live="control" value="${esc(ui.lookup || '')}"></label><button class="btn">Consultar</button></form>
-    <div id="lookup-result" aria-live="polite">${lookupHtml(ui.lookup)}</div>
+  <div class="head"><div><h1>Solicitudes de servicio social</h1><p>Los estudiantes solicitan su servicio con su número de control. El sistema revisa el kárdex y crea la cuenta solo si cumplen el ${RULES.minCredits} % de créditos. Aquí solo decides cuándo se reciben solicitudes.</p></div></div>
+  <section class="clockbox period ${open ? 'is-open' : 'is-closed'}">
+    <p class="muted">Periodo de solicitudes</p>
+    <p class="clock-d">${open ? 'Abierto' : 'Cerrado'}</p>
+    <p class="muted">${w.from && w.to ? `Del ${fmtDate(w.from, true)} al ${fmtDate(w.to, true)}` : 'Sin fechas'}${open ? ` · cierra ${relDays(w.to)}` : ''}</p>
+    <form class="form inline" data-action="setWindow" style="margin-top:16px">
+      <label class="field"><span>Abre</span><input type="date" name="from" value="${w.from || today()}" required></label>
+      <label class="field"><span>Cierra</span><input type="date" name="to" value="${w.to || addDays(today(), 30)}" required></label>
+      <button class="btn primary">Guardar fechas</button>
+      ${open ? '<button class="btn danger" name="close" value="1">Cerrar ahora</button>' : ''}</form>
   </section>
-  <section class="block"><div class="block-h"><h2>En el kárdex, sin cuenta</h2>${eligible.length ? `<form data-action="registerAll"><button class="btn primary">Dar de alta a los ${plural(eligible.length, 'elegible', 'elegibles')}</button></form>` : ''}</div>
-    ${pending.length ? `<div class="table"><table><thead><tr><th>Estudiante</th><th>Carrera</th><th class="num">Créditos</th><th>Resultado</th><th></th></tr></thead><tbody>${pending.sort((a,b) => b.credits - a.credits).map(k => { const ok = k.credits >= RULES.minCredits; return `<tr>
-      <td><b>${esc(k.name)}</b><small class="cell-note">${esc(k.control)}</small></td><td>${esc(k.career)}<small class="cell-note">${k.semester}° semestre</small></td><td class="num">${k.credits} %</td>
-      <td>${ok ? '<span class="pill ok">Cumple</span>' : '<span class="pill bad">No cumple</span>'}</td>
-      <td>${ok ? `<form data-action="registerStudent" data-control="${esc(k.control)}"><button class="btn small">Dar de alta</button></form>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Todos los estudiantes del kárdex ya tienen cuenta.</p>'}
-    <p class="muted fine">Kárdex simulado para la demostración. En el sistema real esta consulta se haría al SII.</p></section>`;
+  <section class="block"><div class="block-h"><h2>Solicitudes recientes</h2><span class="muted">${plural(approved, 'cuenta creada', 'cuentas creadas')} automáticamente</span></div>
+    ${reqs.length ? `<div class="table"><table><thead><tr><th>Fecha</th><th>Número de control</th><th>Estudiante</th><th>Resultado</th></tr></thead><tbody>${reqs.map(r => `<tr>
+      <td>${fmtWhen(r.at)}</td><td>${esc(r.control)}</td><td>${esc(r.name || '—')}</td><td><span class="pill ${r.result === 'aprobada' ? 'ok' : r.result === 'ya_tiene' ? 'neutral' : 'bad'}">${REQ_RESULT[r.result]}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Todavía no hay solicitudes.</p>'}</section>
+  <details class="danger-zone"><summary>Alta manual (casos especiales)</summary>
+    <div class="block lookup">
+      <p class="muted">Solo si un estudiante no puede hacer su solicitud en línea. El sistema aplica la misma revisión de créditos.</p>
+      <form class="form inline" data-action="lookup" role="search" style="margin-top:12px"><label class="field grow"><span>Número de control</span><input name="control" id="control" inputmode="numeric" autocomplete="off" maxlength="10" data-live="control" value="${esc(ui.lookup || '')}"></label><button class="btn">Consultar</button></form>
+      <div id="lookup-result" aria-live="polite">${lookupHtml(ui.lookup)}</div>
+      <p class="muted fine">${plural(pending.length, 'estudiante', 'estudiantes')} del kárdex sin cuenta. Kárdex simulado para la demostración; en el sistema real la consulta se haría al SII.</p>
+    </div></details>`;
 }
 function viewExceptions(){
   const open = openExceptions().sort((a,b) => a.at.localeCompare(b.at));
@@ -1211,7 +1258,7 @@ function dropExp(e, reason){
 }
 
 /* Alta desde el kárdex: solo si cumple el mínimo de créditos */
-async function createStudentFromKardex(control){
+async function createStudentFromKardex(control, bySelf){
   const k = kardexOf(control);
   if(!k) return fail('Ese número de control no está en el kárdex.');
   if(studentByControl(k.control)) return fail(`${k.name} ya tiene cuenta.`);
@@ -1224,7 +1271,8 @@ async function createStudentFromKardex(control){
   const eid = nextId('exps');
   db.exps.push({id:eid, studentId:sid, programId:null, status:'activo', created:nowISO(), induction:null, signedAt:null, signName:'', requestedAt:null, acceptedAt:null,
     start:null, end:null, planDue:null, plan:null, closingAt:null, finalReport:null, evaluation:null, evalApproved:false, releaseFolio:null, releasedAt:null, folios:{}, rejectedBy:[], graceUntil:null});
-  logEvent(`Alta de ${k.name} (${k.control}): el kárdex confirma ${k.credits} % de créditos.`, eid, false, 'registro');
+  logEvent(bySelf ? `${k.name} (${k.control}) solicitó su servicio social; el kárdex confirma ${k.credits} % de créditos y se creó su cuenta automáticamente.` : `Alta manual de ${k.name} (${k.control}): el kárdex confirma ${k.credits} % de créditos.`, eid, !!bySelf, 'registro');
+  logRequest(k.control, 'aprobada', k.name);
   notify(uid, `welcome-${uid}`, 'Bienvenida/o al servicio social. Tu primer paso es la inducción en línea.', 'inicio');
   return k;
 }
@@ -1239,6 +1287,32 @@ const actions = {
     runEngine(); save();
     const n = db.notifications.filter(x => x.userId === u.id && !x.read).length;
     go(HOME[u.role]); toast(`Hola, ${firstName(u.name)}.${n ? ` Tienes ${plural(n, 'aviso nuevo', 'avisos nuevos')}.` : ''}`);
+  },
+  requestCheck(fd){
+    const c = String(fd.get('control') || '').trim().toUpperCase(); const k = kardexOf(c);
+    if(!requestsOpen()){ ui.req = {}; return render(); }
+    const result = !k ? 'no_encontrado' : studentByControl(c) ? 'ya_tiene' : k.credits < RULES.minCredits ? 'no_cumple' : 'cumple';
+    ui.req = {control:c, result};
+    if(result !== 'cumple'){ logRequest(c, result, k ? k.name : ''); save(); }
+    render();
+  },
+  async requestConfirm(fd){
+    const c = String(fd.get('control') || '').trim().toUpperCase();
+    if(!requestsOpen()) return fail('El periodo de solicitudes se cerró.') || render();
+    const k = await createStudentFromKardex(c, true); if(!k) return;
+    const u = db.users.find(x => norm(x.email) === norm(k.email));
+    sessionStorage.setItem(SESSION_KEY, u.id); ui.req = {};
+    go('inicio'); done(`Tu cuenta está lista. Usuario: ${k.email} · Contraseña inicial: tu número de control. En el sistema real te llegaría a tu correo institucional.`);
+  },
+  setWindow(fd){
+    if(!can('office')) return;
+    const w = db.requestWindow = db.requestWindow || {};
+    if(fd.get('close')){ w.to = addDays(today(), -1); if(w.from > w.to) w.from = w.to; logEvent('La oficina cerró el periodo de solicitudes.', null, false, 'periodo'); return done('Periodo de solicitudes cerrado.', 'warn'); }
+    const from = String(fd.get('from')), to = String(fd.get('to'));
+    if(!from || !to || to < from) return fail('La fecha de cierre debe ser posterior a la de apertura.');
+    w.from = from; w.to = to;
+    logEvent(`Periodo de solicitudes: ${fmtDate(from)} al ${fmtDate(to)}.`, null, false, 'periodo');
+    done(`Periodo guardado: del ${fmtDate(from)} al ${fmtDate(to)}.`);
   },
   lookup(fd){ ui.lookup = String(fd.get('control') || '').trim().toUpperCase(); render(); },
   async registerStudent(fd, form){ if(!can('office')) return; const r = await createStudentFromKardex(form.dataset.control); if(r){ ui.lookup = ''; done(`Alta de ${r.name}. Usuario: ${r.email} · Contraseña inicial: ${r.control}`); } },
