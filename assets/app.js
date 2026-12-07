@@ -543,7 +543,7 @@ function buildPdf({title, rows=[], blocks=[], signer, signNote, stamp, footer}){
     text(54, 128, 10, true, signer); if(signNote) wrap(signNote, 60).forEach((l, i) => text(54, 115 - i*11, 8, false, l, '0.36 0.41 0.5'));
   }
   ops.push('0.86 0.89 0.93 RG 0.5 w 54 66 m 558 66 l S');
-  wrap(footer || 'Documento generado automáticamente por el prototipo académico Servicio Social en Línea. Datos ficticios, sin validez oficial.', 110).forEach((l, i) => text(54, 54 - i*10, 7.5, false, l, '0.45 0.5 0.58'));
+  wrap(footer || 'Documento generado automáticamente por Servicio Social en Línea. Prototipo académico sin validez oficial.', 110).forEach((l, i) => text(54, 54 - i*10, 7.5, false, l, '0.45 0.5 0.58'));
   const stream = ops.join('\n');
   const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>',
@@ -694,7 +694,7 @@ function render(){
     </div>
   </header>
   <main class="page" id="main">${r.view(u, arg)}</main>
-  <footer class="foot">Prototipo académico · Automatiza tu Tec (SCC-1007) · Datos ficticios</footer>`;
+  <footer class="foot">${CAMPUS} · Departamento de Gestión Tecnológica y Vinculación</footer>`;
   document.title = `${r.label} · Servicio Social`;
   const cur = $('.rail li.cur'); if(cur && cur.parentElement.scrollWidth > cur.parentElement.clientWidth) cur.parentElement.scrollLeft = cur.offsetLeft - 24;
 }
@@ -1067,7 +1067,7 @@ function viewAltas(){
       <p class="muted">Solo si un estudiante no puede hacer su solicitud en línea. El sistema aplica la misma revisión de créditos.</p>
       <form class="form inline" data-action="lookup" role="search" style="margin-top:12px"><label class="field grow"><span>Número de control</span><input name="control" id="control" inputmode="numeric" autocomplete="off" maxlength="10" data-live="control" value="${esc(ui.lookup || '')}"></label><button class="btn">Consultar</button></form>
       <div id="lookup-result" aria-live="polite">${lookupHtml(ui.lookup)}</div>
-      <p class="muted fine">${plural(pending.length, 'estudiante', 'estudiantes')} del kárdex sin cuenta. Kárdex simulado para la demostración; en el sistema real la consulta se haría al SII.</p>
+      <p class="muted fine">${plural(pending.length, 'estudiante', 'estudiantes')} del kárdex sin cuenta.</p>
     </div></details>`;
 }
 function viewExceptions(){
