@@ -29,14 +29,14 @@ const RULES = {
   tolerance: 1.25        // margen sobre lo planeado antes de marcarlo atípico
 };
 
-const DB_KEY = 'nexotec_ss_db_v3';
+const DB_KEY = 'nexotec_ss_db_v4';
 const SESSION_KEY = 'nexotec_ss_session';
 const CAREERS = ['Ingeniería en Sistemas Computacionales','Ingeniería Industrial','Ingeniería en Gestión Empresarial','Ingeniería Electromecánica','Ingeniería Civil'];
 const ROLE = { student:'Estudiante', receptor:'Dependencia', office:'Oficina de Servicio Social' };
 const CAMPUS = 'Tecnológico Nacional de México, Campus Matehuala';
 
 const STEPS = [
-  {k:'registro',   t:'Registro',              d:'Cuenta y créditos'},
+  {k:'registro',   t:'Alta',                  d:'La oficina te registra'},
   {k:'induccion',  t:'Inducción',             d:'Curso en línea'},
   {k:'programa',   t:'Programa',              d:'Eliges dónde'},
   {k:'solicitud',  t:'Solicitud',             d:'Firma en línea'},
@@ -88,7 +88,8 @@ const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const realToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const offsetDays = () => (typeof db !== 'undefined' && db && db.clockOffset) || 0;
 const today = () => addDays(realToday(), offsetDays());
-const nowISO = () => { const d = new Date(); d.setDate(d.getDate() + offsetDays()); return d.toISOString(); };
+/* Marca de tiempo en hora local (evita que después de las 18:00 en México cuente como el día siguiente) */
+const nowISO = () => { const d = new Date(); return addDays(realToday(), offsetDays()) + 'T' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
 function addDays(d, n){ const x = new Date(String(d).slice(0,10) + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0,10); }
 function addMonths(d, n){ const x = new Date(String(d).slice(0,10) + 'T12:00:00'); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0,10); }
 const dayOf = v => String(v || '').slice(0,10);
@@ -217,6 +218,8 @@ const openExceptions = () => db.exceptions.filter(x => !x.closed);
 const openExcOf = (e, kind) => db.exceptions.find(x => x.expId === e.id && x.kind === kind && !x.closed);
 const activeExps = () => db.exps.filter(e => !['liberado','baja'].includes(e.status));
 const seatsUsed = p => db.exps.filter(e => e.programId === p.id && !['liberado','baja'].includes(e.status)).length;
+const kardexOf = control => (db.kardex || []).find(k => k.control === String(control || '').trim().toUpperCase());
+const studentByControl = control => db.students.find(s => s.control === String(control || '').trim().toUpperCase());
 const programsFor = st => db.programs.filter(p => p.active !== false && (!p.careers.length || p.careers.includes(st.career)));
 
 function me(){ const id = Number(sessionStorage.getItem(SESSION_KEY)); const u = id ? userById(id) : null; return u && u.active ? u : null; }
@@ -381,8 +384,8 @@ function runEngine(){
 async function seed(){
   const pass = await hashPw('password');
   const t = realToday();
-  const at = (days, h=10) => { const d = new Date(addDays(t, -days) + 'T12:00:00'); d.setHours(h, 20, 0, 0); return d.toISOString(); };
-  db = {version:3, seq:{}, clockOffset:0, users:[], students:[], programs:[], exps:[], reports:[], exceptions:[], events:[], notifications:[]};
+  const at = (days, h=10) => `${addDays(t, -days)}T${String(h).padStart(2, '0')}:20:00`;
+  db = {version:4, seq:{}, clockOffset:0, kardex:[], users:[], students:[], programs:[], exps:[], reports:[], exceptions:[], events:[], notifications:[]};
   const addUser = (name, email, role) => { const id = nextId('users'); db.users.push({id, name, email, pass, role, active:true, created:at(200)}); return id; };
 
   addUser('Oficina de Servicio Social', 'oficina@demo.local', 'office');
@@ -397,6 +400,7 @@ async function seed(){
   const pDif  = prog('Mantenimiento de espacios comunitarios', 'DIF Municipal Matehuala', rDif, 6, [CAREERS[3], CAREERS[4], CAREERS[1]], 'Diagnóstico y mantenimiento eléctrico y de obra menor en centros comunitarios.', 'Sábados y tardes');
 
   const student = (name, email, control, career, semester, credits, createdDays) => {
+    db.kardex.push({control, name, career, semester, credits, email});
     const uid = addUser(name, email, 'student'); const sid = nextId('students');
     db.students.push({id:sid, userId:uid, control, career, semester, credits, created:at(createdDays)});
     const eid = nextId('exps');
@@ -456,8 +460,10 @@ async function seed(){
 
   // Pedro: acaba de crear su cuenta
   student('Pedro Salinas Gómez', 'pedro@demo.local', '23010102', CAREERS[0], 7, 83, 0);
-  // Sofía: registró menos créditos de los necesarios
-  student('Sofía Méndez Ibarra', 'sofia@demo.local', '23010150', CAREERS[0], 6, 64, 1);
+  // Kárdex simulado (en un sistema real vendría del SII): estudiantes que todavía no tienen cuenta
+  [['23010150','Sofía Méndez Ibarra',0,6,64], ['23010177','Ricardo Leal Montoya',1,7,58.5], ['23010199','Karla Ibáñez Torres',1,7,69.5],
+   ['22010210','Daniela Fuentes Arriaga',2,8,82], ['22010233','Emilio Zapata Guerra',3,8,77], ['22010245','Paulina Reyes Castro',4,8,74], ['23010188','Andrés Silva Ponce',0,7,71]
+  ].forEach(([control, name, c, semester, credits]) => db.kardex.push({control, name, career:CAREERS[c], semester, credits, email:`l${control}@matehuala.tecnm.mx`}));
 
   db.events.push({id:nextId('events'), expId:mar.id, userId:null, kind:'liberacion', desc:`Servicio de Mariana Torres Vega liberado automáticamente con 505 horas. Constancia ${mar.releaseFolio}.`, at:at(45), auto:true});
   [[jor, 'Reporte 3 de Jorge Castillo Méndez confirmado por la dependencia.', 12, false, rAyto],
@@ -473,7 +479,7 @@ async function seed(){
 async function loadDb(){
   if(CLOUD){
     const row = await Cloud.pull();
-    if(row && row.data && row.data.version === 3){ db = row.data; Cloud.version = row.version; }
+    if(row && row.data && row.data.version === 4){ db = row.data; Cloud.version = row.version; }
     else if(!row){
       await seed();
       if(await Cloud.insert(db)) Cloud.version = 1;
@@ -482,7 +488,7 @@ async function loadDb(){
     keepLocal(); return;
   }
   try{ db = JSON.parse(localStorage.getItem(DB_KEY)); }catch(e){ db = null; }
-  if(!db || db.version !== 3){ await seed(); save(); }
+  if(!db || db.version !== 4){ await seed(); save(); }
 }
 
 /* ================= Documentos PDF generados por el sistema ================= */
@@ -604,7 +610,7 @@ function downloadBlob(blob, name){
 }
 
 /* ================= Interfaz ================= */
-const ui = {signup:false, q:'', stage:'', log:'todos'};
+const ui = {q:'', stage:'', log:'todos'};
 function toast(msg, type='ok'){
   const box = $('#toasts'); if(!box) return;
   const t = document.createElement('div'); t.className = 'toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -631,6 +637,7 @@ const ROUTES = {
   pendientes:   {label:'Pendientes',   roles:['receptor'], view:viewReceptorQueue, badge:u => queueCount(receptorQueue(u))},
   estudiantes:  {label:'Mis estudiantes', roles:['receptor'], view:viewReceptorStudents},
   panel:        {label:'Panel',        roles:['office'],   view:viewPanel},
+  altas:        {label:'Altas', roles:['office'], view:viewAltas},
   excepciones:  {label:'Excepciones',  roles:['office'],   view:viewExceptions, badge:() => openExceptions().length},
   expedientes:  {label:'Expedientes',  roles:['office'],   view:viewFiles},
   expediente:   {label:'Expediente',   roles:['office'],   view:viewFile, hidden:true},
@@ -648,7 +655,7 @@ function render(){
   const {name, arg} = parseRoute();
   if(name === 'verificar'){ app.innerHTML = viewVerify(arg); document.title = 'Verificar constancia · Servicio Social'; return; }
   const u = me();
-  if(!u){ app.innerHTML = ui.signup ? viewSignup() : viewLogin(); document.title = 'Servicio Social en Línea · TecNM Matehuala'; (ui.signup ? $('#su-name') : $('#email'))?.focus(); return; }
+  if(!u){ app.innerHTML = viewLogin(); document.title = 'Servicio Social en Línea · TecNM Matehuala'; $('#email')?.focus(); return; }
   let r = ROUTES[name];
   if(!r || !r.roles.includes(u.role)){ history.replaceState(null, '', '#/' + HOME[u.role]); r = ROUTES[HOME[u.role]]; }
   const routeName = Object.keys(ROUTES).find(k => ROUTES[k] === r);
@@ -699,9 +706,10 @@ function viewLogin(){
       <div class="gate-copy">
         <h1>Tu servicio social, de la inscripción a la constancia, sin filas ni papeles.</h1>
         <ol class="gate-steps">
+          <li><span><b>La oficina</b> da de alta al estudiante con su número de control; el sistema revisa sus créditos al instante.</span></li>
           <li><span><b>El estudiante</b> sigue una ruta de 9 pasos y siempre sabe qué le toca.</span></li>
           <li><span><b>La dependencia</b> acepta, confirma horas y evalúa con un clic.</span></li>
-          <li><span><b>El sistema</b> genera los documentos, recuerda fechas y libera solo. La oficina atiende únicamente los casos especiales.</span></li>
+          <li><span><b>El sistema</b> genera los documentos, recuerda fechas y libera solo. Después del alta, la oficina solo atiende casos especiales.</span></li>
         </ol>
       </div>
       <a class="gate-verify" href="#/verificar">Verificar una constancia de liberación</a>
@@ -714,47 +722,12 @@ function viewLogin(){
           <label class="field"><span>Contraseña</span><input type="password" id="password" name="password" autocomplete="current-password" required></label>
           <button class="btn primary wide">Entrar</button>
         </form>
-        <p class="alt">¿Vas a iniciar tu servicio social? <button type="button" class="link" data-click="signup" data-on="1">Crea tu cuenta</button></p>
+        <p class="alt">¿Aún no tienes cuenta? La Oficina de Servicio Social te da de alta con tu número de control cuando cumples el ${RULES.minCredits} % de créditos. Tu usuario es tu correo institucional y tu contraseña inicial, tu número de control.</p>
         <div class="demo">
           <h3>Cuentas de demostración</h3>
           <p class="muted">Contraseña de todas: <b>password</b>. Toca una para llenar el formulario.</p>
           ${demo.map(([g, list]) => `<div class="demo-g"><h4>${g}</h4>${list.map(([m, d]) => `<button type="button" class="demo-b" data-click="fill" data-email="${m}"><b>${esc(d)}</b><small>${m}</small></button>`).join('')}</div>`).join('')}
         </div>
-      </div>
-    </section>
-  </div>`;
-}
-function viewSignup(){
-  return `
-  <div class="gate">
-    <section class="gate-side">
-      <div class="brand big"><span class="seal" aria-hidden="true">SS</span><span class="brand-t"><b>Servicio Social en Línea</b><small>${CAMPUS}</small></span></div>
-      <div class="gate-copy">
-        <h1>Crea tu cuenta y abre tu expediente.</h1>
-        <p class="gate-p">Con tu cuenta el sistema revisa tus créditos, te da la inducción en línea y te muestra los programas de tu carrera con lugares disponibles.</p>
-        <p class="gate-p">Necesitas al menos ${RULES.minCredits} % de créditos aprobados. Lo encuentras en tu kárdex del SII.</p>
-      </div>
-      <span></span>
-    </section>
-    <section class="gate-main">
-      <div class="gate-card">
-        <h2>Crear cuenta</h2>
-        <form class="form" data-action="signup">
-          <label class="field"><span>Nombre completo</span><input id="su-name" name="name" required minlength="6" autocomplete="name"></label>
-          <label class="field"><span>Correo electrónico</span><input type="email" name="email" required autocomplete="email"></label>
-          <div class="row2">
-            <label class="field"><span>Número de control</span><input name="control" required pattern="[0-9A-Za-z]{8,10}" title="8 a 10 letras o números" inputmode="numeric"></label>
-            <label class="field"><span>Semestre</span><input type="number" name="semester" min="5" max="14" value="7" required></label>
-          </div>
-          <label class="field"><span>Carrera</span><select name="career">${CAREERS.map(c => `<option>${c}</option>`).join('')}</select></label>
-          <label class="field"><span>Créditos aprobados (%)</span><input type="number" name="credits" min="0" max="100" step="0.1" required></label>
-          <div class="row2">
-            <label class="field"><span>Contraseña</span><input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
-            <label class="field"><span>Repite la contraseña</span><input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
-          </div>
-          <button class="btn primary wide">Crear cuenta</button>
-        </form>
-        <p class="alt">¿Ya tienes cuenta? <button type="button" class="link" data-click="signup" data-on="">Inicia sesión</button></p>
       </div>
     </section>
   </div>`;
@@ -1029,6 +1002,38 @@ function excForm(x){
   if(x.kind === 'abandono') return `<div class="actions"><form data-action="grace" data-id="${e.id}"><button class="btn primary">Dar 15 días más</button></form><form data-action="officeDrop" data-id="${e.id}" data-reason="Abandono del servicio"><button class="btn danger">Dar de baja</button></form></div>`;
   return '';
 }
+/* Alta de estudiantes: la oficina escribe el número de control y el sistema consulta el kárdex (simulado) */
+function lookupHtml(raw){
+  const c = String(raw || '').trim().toUpperCase();
+  if(c.length < 8) return '<p class="muted">Escribe los 8 dígitos del número de control.</p>';
+  const k = kardexOf(c);
+  if(!k) return `<div class="verdict bad"><p class="v-head">No se encontró ${esc(c)} en el kárdex</p><p>Revisa el número. Solo se pueden dar de alta estudiantes inscritos.</p></div>`;
+  const st = studentByControl(c);
+  if(st){ const e = expOfStudent(st.id); return `<div class="verdict"><p class="v-head">${esc(k.name)} ya tiene cuenta</p><p>${esc(userById(st.userId).email)} · paso: ${e ? STEPS[STEP_INDEX[stageOf(e)]] ? STEPS[STEP_INDEX[stageOf(e)]].t : 'Baja' : '—'}</p>${e ? `<a class="link" href="#/expediente/${e.id}">Ver expediente</a>` : ''}</div>`; }
+  const ok = k.credits >= RULES.minCredits;
+  return `<div class="verdict ${ok ? 'ok' : 'bad'}">
+    <p class="v-head">${ok ? ICON.check + ' Cumple: puede iniciar su servicio social' : `No cumple: le faltan ${(RULES.minCredits - k.credits).toFixed(1).replace('.0', '')} % de créditos`}</p>
+    <dl class="facts-dl"><dt>Nombre</dt><dd>${esc(k.name)}</dd><dt>Carrera</dt><dd>${esc(k.career)}</dd><dt>Semestre</dt><dd>${k.semester}°</dd>
+    <dt>Créditos aprobados</dt><dd>${k.credits} %<span class="credit-bar" aria-hidden="true"><i style="width:${k.credits}%"></i><s style="left:${RULES.minCredits}%"></s></span></dd><dt>Correo</dt><dd>${esc(k.email)}</dd></dl>
+    ${ok ? `<form data-action="registerStudent" data-control="${esc(k.control)}"><button class="btn primary">Dar de alta a ${esc(firstName(k.name))}</button></form>` : '<p class="muted">No se puede dar de alta hasta que alcance el mínimo. Vuelve a consultarlo el próximo semestre.</p>'}
+  </div>`;
+}
+function viewAltas(){
+  const pending = (db.kardex || []).filter(k => !studentByControl(k.control));
+  const eligible = pending.filter(k => k.credits >= RULES.minCredits);
+  return `
+  <div class="head"><div><h1>Alta de estudiantes</h1><p>Escribe el número de control: el sistema consulta el kárdex y te dice al instante si el estudiante cumple el ${RULES.minCredits} % de créditos. Al darlo de alta recibe su acceso y su ruta empieza sola.</p></div></div>
+  <section class="block lookup">
+    <form class="form inline" data-action="lookup" role="search"><label class="field grow"><span>Número de control</span><input name="control" id="control" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="22010210" data-live="control" value="${esc(ui.lookup || '')}"></label><button class="btn">Consultar</button></form>
+    <div id="lookup-result" aria-live="polite">${lookupHtml(ui.lookup)}</div>
+  </section>
+  <section class="block"><div class="block-h"><h2>En el kárdex, sin cuenta</h2>${eligible.length ? `<form data-action="registerAll"><button class="btn primary">Dar de alta a los ${plural(eligible.length, 'elegible', 'elegibles')}</button></form>` : ''}</div>
+    ${pending.length ? `<div class="table"><table><thead><tr><th>Estudiante</th><th>Carrera</th><th class="num">Créditos</th><th>Resultado</th><th></th></tr></thead><tbody>${pending.sort((a,b) => b.credits - a.credits).map(k => { const ok = k.credits >= RULES.minCredits; return `<tr>
+      <td><b>${esc(k.name)}</b><small class="cell-note">${esc(k.control)}</small></td><td>${esc(k.career)}<small class="cell-note">${k.semester}° semestre</small></td><td class="num">${k.credits} %</td>
+      <td>${ok ? '<span class="pill ok">Cumple</span>' : '<span class="pill bad">No cumple</span>'}</td>
+      <td>${ok ? `<form data-action="registerStudent" data-control="${esc(k.control)}"><button class="btn small">Dar de alta</button></form>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Todos los estudiantes del kárdex ya tienen cuenta.</p>'}
+    <p class="muted fine">Kárdex simulado para la demostración. En el sistema real esta consulta se haría al SII.</p></section>`;
+}
 function viewExceptions(){
   const open = openExceptions().sort((a,b) => a.at.localeCompare(b.at));
   const closed = db.exceptions.filter(x => x.closed).sort((a,b) => b.closed.localeCompare(a.closed)).slice(0, 8);
@@ -1105,7 +1110,7 @@ function viewPrograms(){
 function viewUsers(u){
   const list = db.users.slice().sort((a,b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
   return `
-  <div class="head"><div><h1>Usuarios</h1><p>Los estudiantes crean su propia cuenta. Aquí das de alta a la oficina y a las dependencias, desactivas cuentas y restableces contraseñas.</p></div></div>
+  <div class="head"><div><h1>Usuarios</h1><p>Los estudiantes se dan de alta en Altas, con su número de control. Aquí das de alta a la oficina y a las dependencias, desactivas cuentas y restableces contraseñas.</p></div></div>
   <div class="table"><table><thead><tr><th>Nombre</th><th>Perfil</th><th>Estado</th><th>Contraseña</th><th></th></tr></thead><tbody>${list.map(x => `<tr class="${x.active ? '' : 'off'}">
     <td><b>${esc(x.name)}</b><small class="cell-note">${esc(x.email)}</small></td><td>${ROLE[x.role]}</td><td>${x.active ? '<span class="pill ok">Activa</span>' : '<span class="pill bad">Desactivada</span>'}</td>
     <td><form class="form inline tight" data-action="resetPassword" data-id="${x.id}"><input name="password" minlength="6" required placeholder="Nueva contraseña" aria-label="Nueva contraseña de ${esc(x.name)}"><button class="btn small">Cambiar</button></form></td>
@@ -1205,6 +1210,25 @@ function dropExp(e, reason){
   const p = programOf(e); if(p) notify(p.responsibleId, `baja-${e.id}`, `${nameOfExp(e)} se dio de baja de ${p.name}.`, 'estudiantes');
 }
 
+/* Alta desde el kárdex: solo si cumple el mínimo de créditos */
+async function createStudentFromKardex(control){
+  const k = kardexOf(control);
+  if(!k) return fail('Ese número de control no está en el kárdex.');
+  if(studentByControl(k.control)) return fail(`${k.name} ya tiene cuenta.`);
+  if(k.credits < RULES.minCredits) return fail(`${k.name} tiene ${k.credits} % de créditos; se requiere ${RULES.minCredits} %.`);
+  if(db.users.some(u => norm(u.email) === norm(k.email))) return fail(`Ya existe una cuenta con ${k.email}.`);
+  const uid = nextId('users');
+  db.users.push({id:uid, name:k.name, email:k.email, pass:await hashPw(k.control), role:'student', active:true, created:nowISO()});
+  const sid = nextId('students');
+  db.students.push({id:sid, userId:uid, control:k.control, career:k.career, semester:k.semester, credits:k.credits, created:nowISO()});
+  const eid = nextId('exps');
+  db.exps.push({id:eid, studentId:sid, programId:null, status:'activo', created:nowISO(), induction:null, signedAt:null, signName:'', requestedAt:null, acceptedAt:null,
+    start:null, end:null, planDue:null, plan:null, closingAt:null, finalReport:null, evaluation:null, evalApproved:false, releaseFolio:null, releasedAt:null, folios:{}, rejectedBy:[], graceUntil:null});
+  logEvent(`Alta de ${k.name} (${k.control}): el kárdex confirma ${k.credits} % de créditos.`, eid, false, 'registro');
+  notify(uid, `welcome-${uid}`, 'Bienvenida/o al servicio social. Tu primer paso es la inducción en línea.', 'inicio');
+  return k;
+}
+
 const actions = {
   async login(fd){
     const email = norm(fd.get('email')); const pw = String(fd.get('password') || '');
@@ -1216,24 +1240,15 @@ const actions = {
     const n = db.notifications.filter(x => x.userId === u.id && !x.read).length;
     go(HOME[u.role]); toast(`Hola, ${firstName(u.name)}.${n ? ` Tienes ${plural(n, 'aviso nuevo', 'avisos nuevos')}.` : ''}`);
   },
-  async signup(fd){
-    const name = String(fd.get('name')).trim().replace(/\s+/g, ' '); const email = norm(fd.get('email'));
-    const control = String(fd.get('control')).trim().toUpperCase(); const credits = Number(fd.get('credits'));
-    if(String(fd.get('password')) !== String(fd.get('password2'))) return fail('Las contraseñas no coinciden.');
-    if(name.split(' ').length < 2) return fail('Escribe tu nombre completo, con apellidos.');
-    if(!(credits >= 0 && credits <= 100)) return fail('Los créditos deben estar entre 0 y 100.');
-    if(db.users.some(u => norm(u.email) === email)) return fail('Ya existe una cuenta con ese correo. Inicia sesión.');
-    if(db.students.some(s => s.control === control)) return fail('Ese número de control ya tiene cuenta. Si no fuiste tú, escribe a la oficina.');
-    const uid = nextId('users');
-    db.users.push({id:uid, name, email, pass:await hashPw(String(fd.get('password'))), role:'student', active:true, created:nowISO()});
-    const sid = nextId('students');
-    db.students.push({id:sid, userId:uid, control, career:CAREERS.includes(fd.get('career')) ? fd.get('career') : CAREERS[0], semester:Number(fd.get('semester')), credits, created:nowISO()});
-    const eid = nextId('exps');
-    db.exps.push({id:eid, studentId:sid, programId:null, status:'activo', created:nowISO(), induction:null, signedAt:null, signName:'', requestedAt:null, acceptedAt:null,
-      start:null, end:null, planDue:null, plan:null, closingAt:null, finalReport:null, evaluation:null, evalApproved:false, releaseFolio:null, releasedAt:null, folios:{}, rejectedBy:[], graceUntil:null});
-    db.events.push({id:nextId('events'), expId:eid, userId:uid, role:'student', kind:'registro', desc:`${name} (${control}) creó su cuenta.`, at:nowISO(), auto:false});
-    sessionStorage.setItem(SESSION_KEY, uid); ui.signup = false;
-    go('inicio'); done(credits >= RULES.minCredits ? 'Cuenta creada. Tu primer paso es la inducción en línea.' : `Cuenta creada. Como registraste menos de ${RULES.minCredits} %, la oficina verificará tus créditos.`, credits >= RULES.minCredits ? 'ok' : 'warn');
+  lookup(fd){ ui.lookup = String(fd.get('control') || '').trim().toUpperCase(); render(); },
+  async registerStudent(fd, form){ if(!can('office')) return; const r = await createStudentFromKardex(form.dataset.control); if(r){ ui.lookup = ''; done(`Alta de ${r.name}. Usuario: ${r.email} · Contraseña inicial: ${r.control}`); } },
+  async registerAll(){
+    if(!can('office')) return;
+    const list = (db.kardex || []).filter(k => !studentByControl(k.control) && k.credits >= RULES.minCredits);
+    if(!list.length) return;
+    if(!confirm(`¿Dar de alta a ${plural(list.length, 'estudiante', 'estudiantes')}? Cada uno recibe su acceso con su correo institucional y su número de control como contraseña inicial.`)) return;
+    for(const k of list) await createStudentFromKardex(k.control);
+    done(`${plural(list.length, 'estudiante dado', 'estudiantes dados')} de alta. Su ruta de servicio social ya empezó.`);
   },
   verify(fd){ go('verificar/' + encodeURIComponent(String(fd.get('folio')).trim().toUpperCase())); },
 
@@ -1429,7 +1444,6 @@ const actions = {
 const clicks = {
   logout(){ sessionStorage.removeItem(SESSION_KEY); location.hash = '#/login'; render(); },
   fill(b){ $('#email').value = b.dataset.email; $('#password').value = 'password'; $('form[data-action=login] button').focus(); },
-  signup(b){ ui.signup = !!b.dataset.on; render(); },
   logFilter(b){ ui.log = b.dataset.f; render(); },
   async pdf(b){
     const e = expFor(b.dataset.exp); const u = me();
@@ -1485,13 +1499,14 @@ document.addEventListener('click', async ev => {
   ev.preventDefault();
   const fn = clicks[el.dataset.click]; if(!fn) return;
   busy++;
-  try{ if(!['fill','signup','logFilter','logout'].includes(el.dataset.click)) await syncPull(); await fn(el); }
+  try{ if(!['fill','logFilter','logout'].includes(el.dataset.click)) await syncPull(); await fn(el); }
   catch(e){ console.error(e); toast('No se pudo completar la acción. Revisa tu conexión.', 'error'); }
   finally{ busy--; }
   if(el.closest('details.who')) el.closest('details.who').open = false;
 });
 document.addEventListener('input', ev => {
   if(ev.target.matches('[data-live=weekly]')){ const h = $('#weekly-hint'); if(h) h.textContent = weeklyHint(ev.target.value); }
+  if(ev.target.matches('[data-live=control]')){ ui.lookup = ev.target.value.trim().toUpperCase(); const r = $('#lookup-result'); if(r) r.innerHTML = lookupHtml(ui.lookup); }
 });
 document.addEventListener('click', ev => { $$('details.who[open]').forEach(d => { if(!d.contains(ev.target)) d.open = false; }); });
 window.addEventListener('hashchange', () => { render(); const m = $('#main'); if(m) window.scrollTo(0, 0); });

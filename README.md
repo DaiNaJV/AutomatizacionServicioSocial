@@ -18,7 +18,7 @@ En el proceso tradicional la oficina de Servicio Social recibe, revisa, sella y 
 
 | Paso | Qué hace el estudiante | Qué automatiza el sistema |
 |---|---|---|
-| 1. Registro | Crea su cuenta con su número de control y créditos | Revisa el mínimo de 70 % de créditos; si no lo cumple, manda el caso a la oficina |
+| 1. Alta | La oficina escribe su número de control | Consulta el kárdex al instante: si tiene 70 % de créditos o más, crea su cuenta (correo institucional y número de control como contraseña inicial); si no, no permite el alta |
 | 2. Inducción | Lee las reglas y responde 5 preguntas | Califica al instante (aprueba con 4 de 5) |
 | 3. Programa | Elige un programa | Solo le muestra los de su carrera con lugares libres y controla el cupo |
 | 4. Solicitud | Firma escribiendo su nombre | Genera la solicitud y la carta compromiso con folio y las envía a la dependencia |
@@ -32,14 +32,13 @@ En el proceso tradicional la oficina de Servicio Social recibe, revisa, sella y 
 
 - **Estudiante:** ve siempre una sola cosa por hacer, su avance de horas y sus documentos.
 - **Dependencia:** una lista de pendientes de un clic: aceptar o rechazar estudiantes, confirmar, ajustar o rechazar horas y evaluar.
-- **Oficina de Servicio Social:** panel, excepciones, expedientes, programas, usuarios, bitácora y modo presentación.
+- **Oficina de Servicio Social:** da de alta a los estudiantes y después solo atiende excepciones. También tiene panel, expedientes, programas, usuarios, bitácora y modo presentación.
 - **Cualquier persona:** puede verificar una constancia con su folio (`#/verificar`).
 
 ## Excepciones (lo único que llega a la oficina)
 
 | Excepción | Cuándo ocurre | Cómo se resuelve |
 |---|---|---|
-| Créditos por verificar | El estudiante registró menos de 70 % | La oficina captura los créditos del kárdex |
 | Dependencia sin responder | 5 días sin aceptar una solicitud | Aceptar en su nombre o cambiar de programa |
 | Horas fuera de lo normal | Reporte atípico sin confirmar en 10 días | Confirmar, ajustar o rechazar |
 | Evaluación sin respuesta | 7 días sin evaluación final | Registrar la evaluación en nombre de la dependencia |
@@ -61,7 +60,13 @@ Contraseña de todas: `password`. En la pantalla de acceso se pueden tocar para 
 | `mariana@demo.local` | Estudiante | Liberada, con constancia verificable |
 | `ayuntamiento@demo.local` | Dependencia | Tiene una solicitud, un reporte y una evaluación pendientes |
 | `inea@demo.local` | Dependencia | Tiene un reporte con horas fuera de lo normal |
-| `oficina@demo.local` | Oficina | Tres excepciones abiertas |
+| `oficina@demo.local` | Oficina | Dos excepciones abiertas y siete estudiantes en el kárdex sin cuenta (cuatro cumplen, tres no) |
+
+## Alta de estudiantes
+
+Los estudiantes **no crean su cuenta**. En **Oficina → Altas** se escribe el número de control y el sistema muestra al instante nombre, carrera, semestre y porcentaje de créditos del kárdex, y si **cumple** o **no cumple** el mínimo de 70 %. Solo se puede dar de alta a quien cumple. También se puede dar de alta de una vez a todos los elegibles del kárdex.
+
+Cada estudiante entra con su **correo institucional** (`l` + número de control + `@matehuala.tecnm.mx`) y su **número de control como contraseña inicial**, que puede cambiar en *Mi cuenta*. Ejemplo en la demo: `l22010210@matehuala.tecnm.mx` / `22010210` después de darla de alta.
 
 ## Modo presentación
 
@@ -92,5 +97,5 @@ Todas están al inicio de `assets/app.js` en el objeto `RULES`: horas (500), cr�
 ## Limitaciones
 
 - La llave pública de Supabase permite leer y escribir la tabla, y los permisos por perfil se aplican en la página. Para producción haría falta Supabase Auth con reglas por usuario (RLS) o un servidor propio.
-- No se conecta al SII: los créditos los declara el estudiante y la oficina los verifica solo cuando no alcanzan el mínimo.
+- No se conecta al SII: el kárdex es una lista simulada dentro de los datos de demostración. En el sistema real la consulta por número de control se haría al SII.
 - La carpeta `version-php/` es la primera versión del proyecto (PHP + MySQL) y ya no corresponde a este diseño.
