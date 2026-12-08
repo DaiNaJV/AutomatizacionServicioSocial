@@ -1,6 +1,6 @@
-# Reporte de la Oficina de Servicio Social, 6 dic 2026
+# Reporte de la Oficina de Servicio Social, 7 dic 2026
 
-**4 casos necesitan a la oficina.** Todo lo demás lo resolvió el flujo: 22 decisiones automáticas en esta corrida.
+**4 casos necesitan a la oficina.** Todo lo demás lo resolvió el flujo: 23 decisiones automáticas en esta corrida.
 
 ## Excepciones por atender
 
@@ -8,7 +8,7 @@
 |---|---|
 | Sin programa disponible: Pedro Salinas Gómez | Pedro Salinas Gómez (23010102, Ingeniería en Sistemas Computacionales) cumple requisitos pero no hay lugares. Abra lugares o registre un programa. |
 | Sin programa disponible: Rodrigo Lara Fuentes | Rodrigo Lara Fuentes (23010160, Ingeniería en Logística) cumple requisitos pero no hay lugares. Abra lugares o registre un programa. |
-| Posible abandono: Valeria Cruz Nava | Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (109 días). Lleva 275 h. |
+| Posible abandono: Valeria Cruz Nava | Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (110 días). Lleva 275 h. |
 | Evaluación no satisfactoria: Hugo Ramírez Leija | DIF Municipal Matehuala evaluó a Hugo Ramírez Leija con 1.6 de 4. Decida si se acredita. |
 
 ## Resumen
@@ -17,8 +17,8 @@
 |---|---|
 | Solicitudes procesadas | 15 |
 | Rechazadas por créditos | 2 |
-| En servicio | 9 |
-| Esperando aceptación de la dependencia | 2 |
+| En servicio | 10 |
+| Esperando aceptación de la dependencia | 1 |
 | Reportes confirmados (tácitos) | 13 (6) |
 | Horas confirmadas | 2120 |
 | Liberados con constancia | 1 |
@@ -27,7 +27,7 @@
 
 | Folio | Estudiante | Horas | Evaluación | Código |
 |---|---|---|---|---|
-| CL-2026-0001 | Mariana Torres Vega | 505 | 3.8 | 921B650825BC |
+| CL-2026-0001 | Mariana Torres Vega | 505 | 3.8 | ED9E0184EFF3 |
 
 ## Datos con errores (no se procesaron)
 
