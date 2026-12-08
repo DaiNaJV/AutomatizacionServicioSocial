@@ -1198,11 +1198,6 @@ function viewDemo(){
     <div class="actions">${[[1,'+1 día'],[5,'+5 días'],[7,'+1 semana'],[30,'+1 mes'],[61,'+2 meses']].map(([d, l]) => `<button type="button" class="btn" data-click="advance" data-days="${d}">${l}</button>`).join('')}
     ${offsetDays() ? '<button type="button" class="btn ghost" data-click="advance" data-days="reset">Volver a hoy</button>' : ''}</div></section>
   <section class="block"><h2>Lo que el sistema hará solo</h2>${up.length ? `<ul class="agenda">${up.map(x => `<li><b>${fmtDate(x.date)}</b><small>${relDays(x.date)}</small><span>${esc(x.what)}</span></li>`).join('')}</ul>` : '<p class="muted">No hay acciones automáticas programadas.</p>'}</section>
-  <section class="block"><h2>Guion sugerido</h2><ol class="script">
-    <li>Entra como <b>pedro@demo.local</b>: toma la inducción, elige programa y firma. La solicitud llega al Ayuntamiento.</li>
-    <li>Entra como <b>ayuntamiento@demo.local</b>: acepta a Pedro y a Diego, confirma el reporte de Carlos y evalúa a Jorge. Jorge queda liberado al instante.</li>
-    <li>Entra como <b>mariana@demo.local</b> o abre <a href="#/verificar/${(db.exps.find(e => e.releaseFolio) || {}).releaseFolio || ''}">la verificación</a> para mostrar la constancia con folio.</li>
-    <li>Regresa aquí y adelanta 1 semana: los reportes se confirman solos y aparecen nuevas excepciones en el panel.</li></ol></section>
   <section class="block"><h2>Restablecer</h2><p class="muted">Borra todos los cambios ${CLOUD ? 'de todos los usuarios en la nube ' : ''}y vuelve a cargar los datos de demostración.</p><button type="button" class="btn danger" data-click="reset">Restablecer datos de demostración</button></section>`;
 }
 
