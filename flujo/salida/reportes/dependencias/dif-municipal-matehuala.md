@@ -1,4 +1,4 @@
-# Pendientes de DIF Municipal Matehuala, 7 dic 2026
+# Pendientes de DIF Municipal Matehuala, 8 dic 2026
 
 Responda por correo o en el archivo de respuestas; si no responde, el sistema aplica la regla indicada en cada aviso.
 

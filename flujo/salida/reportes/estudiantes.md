@@ -1,4 +1,4 @@
-# Avisos a estudiantes, 7 dic 2026
+# Avisos a estudiantes, 8 dic 2026
 
 | Estudiante | Asunto | Mensaje |
 |---|---|---|
@@ -11,4 +11,3 @@
 | Ana Lucía Rodríguez | Tu reporte 2 quedó confirmado | Se sumaron 160 horas (la dependencia no respondió en el plazo y se confirmó solo). |
 | Ana Lucía Rodríguez | Tu reporte de horas no se pudo registrar | El reporte del periodo 3 trae 300 horas; deben estar entre 1 y 250. Envíalo de nuevo. |
 | Valeria Cruz Nava | No hemos recibido tu reporte de horas | Tu último reporte fue el 19 ago 2026. Envía tu reporte pendiente; la oficina ya fue avisada. |
-| Mariana Torres Vega | Tu servicio social quedó liberado | Felicidades. Tu constancia CL-2026-0001 (código ED9E0184EFF3) está lista con 505 horas acreditadas. |
