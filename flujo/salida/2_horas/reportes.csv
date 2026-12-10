@@ -13,4 +13,4 @@ control,periodo,fecha,horas,horas_confirmadas,estado,forma,fecha_decision,nota
 21010087,3,2026-11-28,170,170,confirmado,tacita,2026-12-03,
 22010001,2,2026-12-01,160,160,confirmado,tacita,2026-12-06,
 22010058,1,2026-12-03,230,0,por_confirmar,,,atípico
-22010033,1,2026-12-04,150,0,por_confirmar,,,
+22010033,1,2026-12-04,150,150,confirmado,tacita,2026-12-09,

@@ -1,14 +1,14 @@
 {
-  "fecha_corte": "2026-12-08",
+  "fecha_corte": "2026-12-09",
   "solicitudes_procesadas": 15,
   "solicitudes_rechazadas": 2,
-  "en_servicio": 10,
-  "esperando_aceptacion": 1,
-  "reportes_confirmados": 13,
-  "reportes_confirmados_tacitamente": 6,
-  "horas_confirmadas": 2120.0,
+  "en_servicio": 11,
+  "esperando_aceptacion": 0,
+  "reportes_confirmados": 14,
+  "reportes_confirmados_tacitamente": 7,
+  "horas_confirmadas": 2270.0,
   "liberados": 1,
   "excepciones_para_la_oficina": 4,
-  "decisiones_automaticas": 23,
+  "decisiones_automaticas": 25,
   "errores_de_datos": 8
 }

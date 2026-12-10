@@ -1,19 +1,19 @@
 fecha,evento,proceso,para,destinatario,correo,asunto,mensaje,excepcion
-2026-12-08,2026-06-22,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 140 horas.,no
-2026-12-08,2026-07-22,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas.,no
-2026-12-08,2026-07-29,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas.,no
-2026-12-08,2026-08-04,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,2026-08-24,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 135 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,2026-09-21,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 170 horas.,no
-2026-12-08,2026-10-01,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,2026-10-01,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 165 horas.,no
-2026-12-08,2026-10-08,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 165 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,2026-11-20,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 170 horas.,no
-2026-12-08,2026-11-26,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 165 horas.,no
-2026-12-08,2026-12-03,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,2026-12-06,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 160 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
-2026-12-08,,2,dependencia,DIF Municipal Matehuala,dif@demo.local,Reporte por confirmar: Fernanda Ruiz Saldaña,Fernanda Ruiz Saldaña reportó 230 h del periodo 1. Son más horas de lo normal: confírmelas o ajústelas antes del 13 dic 2026.,no
-2026-12-08,,2,dependencia,"Depto. de Sistemas y Computación, TecNM Matehuala",sistemas@demo.local,Reporte por confirmar: Carlos Medina Ortiz,"Carlos Medina Ortiz reportó 150 h del periodo 1. Si no responde, se confirma solo el 9 dic 2026.",no
-2026-12-08,2026-12-05,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte de horas no se pudo registrar,El reporte del periodo 3 trae 300 horas; deben estar entre 1 y 250. Envíalo de nuevo.,no
-2026-12-08,,2,oficina,Oficina de Servicio Social,,Posible abandono: Valeria Cruz Nava,Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (111 días). Lleva 275 h.,si
-2026-12-08,,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,No hemos recibido tu reporte de horas,Tu último reporte fue el 19 ago 2026. Envía tu reporte pendiente; la oficina ya fue avisada.,no
+2026-12-09,2026-06-22,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 140 horas.,no
+2026-12-09,2026-07-22,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas.,no
+2026-12-09,2026-07-29,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas.,no
+2026-12-09,2026-08-04,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-08-24,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 135 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-09-21,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 170 horas.,no
+2026-12-09,2026-10-01,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-10-01,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 165 horas.,no
+2026-12-09,2026-10-08,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 165 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-11-20,2,estudiante,Hugo Ramírez Leija,l21010099@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 170 horas.,no
+2026-12-09,2026-11-26,2,estudiante,Mariana Torres Vega,l21010112@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 165 horas.,no
+2026-12-09,2026-12-03,2,estudiante,Jorge Castillo Méndez,l21010087@matehuala.tecnm.mx,Tu reporte 3 quedó confirmado,Se sumaron 170 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-12-06,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte 2 quedó confirmado,Se sumaron 160 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,,2,dependencia,DIF Municipal Matehuala,dif@demo.local,Reporte por confirmar: Fernanda Ruiz Saldaña,Fernanda Ruiz Saldaña reportó 230 h del periodo 1. Son más horas de lo normal: confírmelas o ajústelas antes del 13 dic 2026.,no
+2026-12-09,2026-12-09,2,estudiante,Carlos Medina Ortiz,l22010033@matehuala.tecnm.mx,Tu reporte 1 quedó confirmado,Se sumaron 150 horas (la dependencia no respondió en el plazo y se confirmó solo).,no
+2026-12-09,2026-12-05,2,estudiante,Ana Lucía Rodríguez,l22010001@matehuala.tecnm.mx,Tu reporte de horas no se pudo registrar,El reporte del periodo 3 trae 300 horas; deben estar entre 1 y 250. Envíalo de nuevo.,no
+2026-12-09,,2,oficina,Oficina de Servicio Social,,Posible abandono: Valeria Cruz Nava,Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (112 días). Lleva 275 h.,si
+2026-12-09,,2,estudiante,Valeria Cruz Nava,l21010140@matehuala.tecnm.mx,No hemos recibido tu reporte de horas,Tu último reporte fue el 19 ago 2026. Envía tu reporte pendiente; la oficina ya fue avisada.,no
