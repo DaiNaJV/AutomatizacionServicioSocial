@@ -1,5 +1,5 @@
 {
-  "fecha_corte": "2026-12-09",
+  "fecha_corte": "2026-12-11",
   "solicitudes_procesadas": 15,
   "solicitudes_rechazadas": 2,
   "en_servicio": 11,
@@ -8,7 +8,7 @@
   "reportes_confirmados_tacitamente": 7,
   "horas_confirmadas": 2270.0,
   "liberados": 1,
-  "excepciones_para_la_oficina": 4,
+  "excepciones_para_la_oficina": 5,
   "decisiones_automaticas": 25,
   "errores_de_datos": 8
 }
