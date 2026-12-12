@@ -1,7 +1,7 @@
 control,nombre,programa,dependencia,horas_confirmadas,fecha_inicio,fecha_minima_fin,fecha_cierre,promedio_evaluacion,estado,folio,codigo_verificacion,motivo
-21010087,Jorge Castillo Méndez,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,505,2026-05-31,2026-11-30,2026-12-03,,evaluacion_pendiente,,,La dependencia no ha evaluado en 8 días.
+21010087,Jorge Castillo Méndez,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,505,2026-05-31,2026-11-30,2026-12-03,,evaluacion_pendiente,,,La dependencia no ha evaluado en 9 días.
 21010099,Hugo Ramírez Leija,Mantenimiento de espacios comunitarios,DIF Municipal Matehuala,510,2026-05-21,2026-11-21,2026-11-21,1.6,evaluacion_baja,,,Promedio 1.6 (Insuficiente). Faltó con frecuencia y no terminó las tareas asignadas
-21010112,Mariana Torres Vega,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,505,2026-05-27,2026-11-27,2026-11-27,3.8,liberado,CL-2026-0001,FC05209DD4A3,
+21010112,Mariana Torres Vega,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,505,2026-05-27,2026-11-27,2026-11-27,3.8,liberado,CL-2026-0001,59BEE63D884F,
 21010140,Valeria Cruz Nava,Apoyo administrativo municipal,H. Ayuntamiento de Matehuala,275,2026-04-21,2026-10-21,,,en_servicio,,,Lleva 275 de 500 h.
 22010001,Ana Lucía Rodríguez,Soporte técnico en laboratorios,"Depto. de Sistemas y Computación, TecNM Matehuala",325,2026-08-04,2027-02-04,,,en_servicio,,,Lleva 325 de 500 h.
 22010033,Carlos Medina Ortiz,Soporte técnico en laboratorios,"Depto. de Sistemas y Computación, TecNM Matehuala",150,2026-10-01,2027-04-01,,,en_servicio,,,Lleva 150 de 500 h.
