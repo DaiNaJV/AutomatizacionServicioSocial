@@ -1,4 +1,4 @@
-# Pendientes de INEA, plaza comunitaria Matehuala, 13 dic 2026
+# Pendientes de INEA, plaza comunitaria Matehuala, 15 dic 2026
 
 Responda por correo o en el archivo de respuestas; si no responde, el sistema aplica la regla indicada en cada aviso.
 
