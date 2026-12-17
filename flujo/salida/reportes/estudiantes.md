@@ -1,9 +1,7 @@
-# Avisos a estudiantes, 16 dic 2026
+# Avisos a estudiantes, 17 dic 2026
 
 | Estudiante | Asunto | Mensaje |
 |---|---|---|
 | Pedro Salinas Gómez | Tu solicitud está en espera de lugar | Cumples los requisitos, pero por ahora no hay lugares para tu carrera. La oficina ya fue avisada. |
 | Rodrigo Lara Fuentes | Tu solicitud está en espera de lugar | Cumples los requisitos, pero por ahora no hay lugares para tu carrera. La oficina ya fue avisada. |
-| Luis Ángel Pérez Soto | Tu servicio social inició | Programa: Alfabetización y apoyo educativo (INEA, plaza comunitaria Matehuala). Inicio: 9 dic 2026. Término mínimo: 9 jun 2027. Envía tu reporte de horas cada dos meses. |
-| Carlos Medina Ortiz | Tu reporte 1 quedó confirmado | Se sumaron 150 horas (la dependencia no respondió en el plazo y se confirmó solo). |
 | Valeria Cruz Nava | No hemos recibido tu reporte de horas | Tu último reporte fue el 19 ago 2026. Envía tu reporte pendiente; la oficina ya fue avisada. |
