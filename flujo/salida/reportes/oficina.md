@@ -1,4 +1,4 @@
-# Reporte de la Oficina de Servicio Social, 17 dic 2026
+# Reporte de la Oficina de Servicio Social, 18 dic 2026
 
 **6 casos necesitan a la oficina.** Todo lo demás lo resolvió el flujo: 25 decisiones automáticas en esta corrida.
 
@@ -8,9 +8,9 @@
 |---|---|
 | Sin programa disponible: Pedro Salinas Gómez | Pedro Salinas Gómez (23010102, Ingeniería en Sistemas Computacionales) cumple requisitos pero no hay lugares. Abra lugares o registre un programa. |
 | Sin programa disponible: Rodrigo Lara Fuentes | Rodrigo Lara Fuentes (23010160, Ingeniería en Logística) cumple requisitos pero no hay lugares. Abra lugares o registre un programa. |
-| Reporte atípico sin confirmar: Fernanda Ruiz Saldaña | Fernanda Ruiz Saldaña reportó 230 h en el periodo 1 (más de 200) y DIF Municipal Matehuala no lo ha confirmado en 14 días. |
-| Posible abandono: Valeria Cruz Nava | Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (120 días). Lleva 275 h. |
-| Evaluación sin respuesta: Jorge Castillo Méndez | H. Ayuntamiento de Matehuala no ha evaluado a Jorge Castillo Méndez en 14 días. Registre la evaluación en su nombre. |
+| Reporte atípico sin confirmar: Fernanda Ruiz Saldaña | Fernanda Ruiz Saldaña reportó 230 h en el periodo 1 (más de 200) y DIF Municipal Matehuala no lo ha confirmado en 15 días. |
+| Posible abandono: Valeria Cruz Nava | Valeria Cruz Nava (H. Ayuntamiento de Matehuala) no ha enviado reportes desde el 19 ago 2026 (121 días). Lleva 275 h. |
+| Evaluación sin respuesta: Jorge Castillo Méndez | H. Ayuntamiento de Matehuala no ha evaluado a Jorge Castillo Méndez en 15 días. Registre la evaluación en su nombre. |
 | Evaluación no satisfactoria: Hugo Ramírez Leija | DIF Municipal Matehuala evaluó a Hugo Ramírez Leija con 1.6 de 4. Decida si se acredita. |
 
 ## Resumen
@@ -29,7 +29,7 @@
 
 | Folio | Estudiante | Horas | Evaluación | Código |
 |---|---|---|---|---|
-| CL-2026-0001 | Mariana Torres Vega | 505 | 3.8 | 9A24C803B53F |
+| CL-2026-0001 | Mariana Torres Vega | 505 | 3.8 | A66E79928923 |
 
 ## Datos con errores (no se procesaron)
 
