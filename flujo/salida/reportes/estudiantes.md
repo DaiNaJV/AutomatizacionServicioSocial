@@ -1,4 +1,4 @@
-# Avisos a estudiantes, 18 dic 2026
+# Avisos a estudiantes, 19 dic 2026
 
 | Estudiante | Asunto | Mensaje |
 |---|---|---|
