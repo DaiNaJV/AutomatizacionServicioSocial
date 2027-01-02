@@ -1,4 +1,4 @@
-# Avisos a estudiantes, 1 ene 2027
+# Avisos a estudiantes, 2 ene 2027
 
 | Estudiante | Asunto | Mensaje |
 |---|---|---|
